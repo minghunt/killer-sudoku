@@ -1266,6 +1266,7 @@ async function connect() {
 }
 async function connectClaude() {
   net = { mode: 'claude', ok: false, why: '' }; renderLive();
+  Promise.resolve(window.claude.use('downloads')).then(x => { dlNs = x || null; }, () => {});
   let r = null;
   try { r = await window.claude.use('room'); } catch (e) { r = null; }
   if (!r) { net.why = 'denied'; renderLive(); return; }
@@ -1717,10 +1718,21 @@ async function clearDraw() {
   log(`Bạn xoá hết phần ${seatName(DR.l, DR.seat)}`);
   saveDraw(); publish(true); renderTools();
 }
+// inside claude.ai a page cannot download by itself: the viewer confirms the save through the downloads capability
+let dlNs = null;
 function savePng() {
   if (!DR) return;
   composeDraw();
   const name = DR.code + '.png';
+  if (dlNs) {
+    let bytes;
+    try { const bin = atob(cv.toDataURL('image/png').split(',')[1]); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); } catch (e) { return toast('Không tải được ảnh ở đây'); }
+    dlNs.save({ filename: name, data: bytes }).then(() => toast('Đã tải tranh ' + name), e => {
+      const c = e && e.code;
+      toast(c === 'declined' ? 'Đã huỷ tải tranh' : c === 'rate_limited' ? 'Đang có một hộp thoại tải, thử lại sau nhé' : c === 'host_unavailable' ? 'Ứng dụng này không lưu được tệp: mở trang trong trình duyệt để tải tranh' : 'Không tải được ảnh ở đây');
+    });
+    return;
+  }
   try {
     cv.toBlob(b => {
       if (!b) return toast('Không tải được ảnh ở đây');
