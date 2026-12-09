@@ -378,7 +378,7 @@ const LVDESC = { d: '37 lồng · có gợi ý', t: '33 lồng', k: '29 lồng',
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
-const MIRROR = '';
+const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
 const claudeHost = /(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname) || [...(location.ancestorOrigins || [])].some(o => /^https:\/\/([\w-]+\.)*claude\.ai$/.test(o));
 const NS = 'kksd-v1-7c1f/lobby', BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const myId = Math.random().toString(36).slice(2, 10);
