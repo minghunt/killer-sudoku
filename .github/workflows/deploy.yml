@@ -1,6 +1,8 @@
 # Mỗi lần push lên nhánh main: đưa index.html, engine.js và solver/ lên GitHub Pages.
 # Lần đầu cần bật: Settings → Pages → Build and deployment → Source: GitHub Actions.
 name: Deploy GitHub Pages
+# phiên bản action theo mẫu chính thức của GitHub (starter-workflows/pages/static.yml):
+# upload-pages-artifact@v5 tải lên được nhưng deploy-pages không đọc được artifact của nó
 
 on:
   push:
@@ -24,14 +26,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
       - name: Gom các file của trang
         run: |
           mkdir _site
           cp index.html engine.js _site/
           cp -r solver _site/solver
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - id: deployment
