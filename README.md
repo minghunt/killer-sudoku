@@ -16,7 +16,7 @@ Trò chơi Killer Sudoku bằng tiếng Việt, chạy hoàn toàn trên trình 
 
 ## Giải chung
 
-Ai mở **cùng mã đề** sẽ dùng chung một bàn theo thời gian thực: số ai điền cũng hiện ngay cho cả nhóm, mỗi người có con trỏ màu kèm tên, và khung "Nhật ký" ghi lại ai điền gì vào ô nào. Khi có người đang giải đề khác, phía trên bàn cờ hiện thông báo kèm nút "Vào giải cùng" (danh sách đầy đủ ở mục "Đang giải đề khác").
+Ai mở **cùng mã đề** sẽ dùng chung một bàn theo thời gian thực: số ai điền cũng hiện ngay cho cả nhóm, mỗi người có con trỏ là viền màu trên ô (rê chuột hoặc chạm vào ô đó để xem tên), và khung "Nhật ký" ghi lại ai điền gì vào ô nào. Khi có người đang giải đề khác, phía trên bàn cờ hiện thông báo kèm nút "Vào giải cùng" (danh sách đầy đủ ở mục "Đang giải đề khác").
 
 - **Trên claude.ai**: dùng phòng chung của Claude. Chỉ người cùng tổ chức với chủ trang, hoặc được mời qua nút Share và đã đăng nhập, mới vào được. Người mở bằng liên kết công khai (chưa đăng nhập, hoặc không được mời) chỉ chơi một mình, và claude.ai chặn mọi kết nối ra ngoài nên trang không thể tự nối qua đường khác. Trang báo rõ việc này ngay trên bàn cờ.
 - **Bản deploy riêng (host tĩnh)**: dùng MQTT qua WebSocket tới hai broker công khai (`broker.emqx.io`, `broker.hivemq.com`). Ai có liên kết cũng giải chung được, không cần đăng nhập. Lưu ý: tên hiển thị và bàn cờ đi qua broker công khai, nên đừng dùng thông tin nhạy cảm làm tên. Muốn đổi broker thì sửa `BROKERS` trong `index.html`.

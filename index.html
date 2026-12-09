@@ -120,7 +120,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .head .nt{top:30%}
 .nt i{font:normal max(9px,calc(var(--cell,40px)*.18))/1 var(--mono);display:grid;place-items:center;color:var(--note)}
 .pm{position:absolute;left:-2px;top:0;transform:translateY(-100%);z-index:6;display:none;max-width:calc(var(--cell,40px)*2.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:2px 2px 2px 0;background:var(--pc);color:#fff;font:600 11px/16px var(--ui);pointer-events:none}
-.peer .pm{display:block}
+.peer:hover .pm{display:block}
 .fb .pm{top:auto;bottom:0;transform:translateY(100%);border-radius:0 2px 2px 2px}
 #cages{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .g1{fill:none;stroke:var(--grid);stroke-width:1}
@@ -314,6 +314,7 @@ body{overflow:auto}
       <li>Cổ điển: không có lồng, chỉ có các số cho sẵn (in đậm).</li>
       <li>Chế độ ác quỷ: bàn tự quay 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian; 3 giây trước khi quay, viền bàn nháy đỏ.</li>
       <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì ô thứ k được thưởng thêm k−1 điểm (tối đa +4). Điền sai là mất combo.</li>
+      <li>Viền màu trên ô là chỗ người giải chung đang đứng; rê chuột (hoặc chạm) vào ô đó để xem tên.</li>
       <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
       <li>Số sai bị gạch đỏ. Mỗi người có số mạng theo "Cài đặt ván" (mặc định 3): sai một lần mất một mạng, hết mạng thì chỉ xem và chat.</li>
       <li><kbd>1</kbd>–<kbd>9</kbd> điền, <kbd>Shift</kbd>+số ghi chú, <kbd>N</kbd> bật ghi chú, <kbd>Del</kbd> xoá, <kbd>Ctrl</kbd>+<kbd>Z</kbd> hoàn tác, <kbd>Ctrl</kbd>+<kbd>P</kbd> bảng lệnh.</li>
