@@ -11,7 +11,7 @@ Trò chơi Killer Sudoku bằng tiếng Việt, chạy hoàn toàn trên trình 
 - **Combo**: điền đúng ô mới liên tiếp, mỗi ô cách ô trước dưới 15 giây. Ô thứ k trong chuỗi được thưởng thêm k−1 điểm (tối đa +4 mỗi ô). Điền sai là mất combo. Thanh combo phía trên bàn phím số đếm ngược 15 giây, và điểm cộng hiện ngay trên ô vừa điền.
 - Khung "Tổ hợp của lồng" liệt kê các bộ số có thể điền vào lồng đang chọn.
 - Tiến độ được lưu trong trình duyệt theo từng mã đề (12 đề gần nhất), cùng với kỷ lục thời gian.
-- **Mã đề**: Killer dạng `C-482193` (chữ cái đầu là độ khó D/T/K/C), Cổ điển dạng `SD-123456` (S rồi đến độ khó). Cùng một mã thì luôn ra cùng một đề.
+- **Mã đề**: Killer dạng `C-482193` (chữ cái đầu là độ khó D/T/K/C), Cổ điển dạng `SD-123456` (S rồi đến độ khó), phòng vẽ dạng `VD-123456` hoặc `VT-123456`. Cùng một mã thì luôn ra cùng một đề.
 - **Đề riêng** (mã `R-1`, `R-2`…): đề nhập tay, khai báo trong `CUSTOM` của `engine.js` dưới dạng `[tổng, [chỉ số ô]]`, với chỉ số ô = hàng × 9 + cột. Lời giải được tính tự động khi mở đề.
 
 ## Giải chung
@@ -26,6 +26,18 @@ Ai mở **cùng mã đề** sẽ dùng chung một bàn theo thời gian thực:
 **Chat**: ô nhắn tin nằm dưới Nhật ký, chỉ người đang giải cùng đề thấy. Tin nhắn đi cùng trạng thái của từng người (3 tin gần nhất), nên trên claude.ai người chỉ có quyền xem vẫn chat được, và ai vào trong vòng 30 phút vẫn đọc được các tin gần đây.
 
 Bàn chung được ghép theo từng ô: thay đổi mới hơn thắng (đồng hồ Lamport), nên ai vào sau sẽ nhận được bàn hiện tại từ những người đang chơi.
+
+## Vẽ chung
+
+Mục **Vẽ chung** trong explorer (hoặc bảng lệnh `Ctrl+P`) mở một phòng vẽ cho 2 người. Mỗi phòng có một đề vẽ ngẫu nhiên (vd "Con cú đội nón lá"); nút "Đề khác" đổi đề cho cả phòng và xoá tranh đang vẽ.
+
+- **Vẽ đôi** (mã `VD-123456`): khung chia đôi theo chiều dọc. Người vào trước vẽ nửa trái, người sau vẽ nửa phải, mỗi nửa một kiểu bút khác nhau, chọn ngẫu nhiên theo đề trong 7 kiểu: Bút chì, Bút sáp, Màu nước, Đèn neon (nền tối), Pixel, Chấm bi, Mực tàu. Mỗi người chỉ vẽ được trong nửa của mình.
+- **Vẽ và tô** (mã `VT-123456`): một người vẽ nét bằng bút mực, người kia tô màu bằng cọ hoặc xô sơn. Màu luôn nằm dưới nét. Xô sơn tô kín vùng được bao bởi nét vẽ; nét đổi thì vùng tô tự tính lại.
+- Mỗi người có bút, tẩy, bảng màu và 3 cỡ nét theo kiểu bút của mình, cùng hoàn tác (`Ctrl+Z`), xoá hết phần mình và tải tranh về (PNG). Phím tắt: `B` bút, `E` tẩy, `F` xô sơn, `[` `]` đổi cỡ.
+- Ai vào thêm khi đủ 2 người thì xem và chat. Khi có chỗ trống thì bấm vào chỗ đó phía trên khung (hoặc bấm vào khung) để vẽ. Con trỏ của người kia hiện trên khung kèm tên.
+- Tranh được lưu trong trình duyệt theo mã phòng (6 phòng gần nhất), nên tải lại trang vẫn giữ tranh và chỗ ngồi. Người vào sau nhận đủ tranh từ người đang vẽ.
+
+Nét vẽ đi cùng trạng thái của mỗi người: mỗi nét có số thứ tự chỉ tăng, ai cũng báo nét đầu tiên mình còn thiếu, và người giữ chỗ gửi các nét từ đó (trên claude.ai mỗi lần tối đa khoảng 3,8 KB, qua MQTT khoảng 14 KB).
 
 ## Chạy trên máy
 
@@ -58,7 +70,7 @@ Không dùng GitHub thì deploy tay: chép `index.html` và `engine.js` vào th�
 
 ## Cấu trúc
 
-- `index.html`: giao diện kiểu trình soạn code (explorer, tab, thanh trạng thái, bảng lệnh `Ctrl+P`), điều khiển và phần giải chung.
+- `index.html`: giao diện kiểu trình soạn code (explorer, tab, thanh trạng thái, bảng lệnh `Ctrl+P`), điều khiển, phần giải chung và phòng vẽ chung.
 - `engine.js`: bộ tạo đề có seed và bộ giải (kiểm tra đề có duy nhất một lời giải). File này cũng chạy được như Web Worker để tạo đề mà không làm giật giao diện.
 - `.github/workflows/deploy.yml`: tự deploy lên GitHub Pages mỗi lần push lên `main`.
 - `deploy/` (chỉ có trên máy, không đưa lên git): bản sao `index.html` và `engine.js` để kéo thả tay lên Netlify Drop.

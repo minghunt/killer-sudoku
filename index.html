@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Killer Sudoku Cùng Giải</title>
-<meta name="claude:search" content="A Killer Sudoku game in Vietnamese dressed as a code editor: puzzles listed like files in an explorer, the 9×9 board open in an editor tab, a blue status bar with timer and mistakes, and a command palette. Fill rows, columns, boxes and dashed cages with distinct digits matching each cage sum; four levels plus custom puzzles, notes, undo, hints and a cage-combination helper. Several people open the same puzzle code and solve one shared board live, seeing named cursors and an activity log.">
+<meta name="claude:search" content="A Killer Sudoku game in Vietnamese dressed as a code editor: puzzles listed like files in an explorer, the 9×9 board open in an editor tab, a blue status bar with timer and mistakes, and a command palette. Fill rows, columns, boxes and dashed cages with distinct digits matching each cage sum; four levels plus custom puzzles, notes, undo, hints and a cage-combination helper. Several people open the same puzzle code and solve one shared board live, seeing named cursors and an activity log. A draw-together room gives two players a random drawing idea: either the canvas splits into two halves drawn in two different brush styles, or one player inks the lines while the other colours them in with a brush and paint bucket.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -250,6 +250,41 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 kbd{font:12px var(--mono);padding:0 4px;border:1px solid var(--line);border-radius:3px;background:var(--btn2)}
 .rules{margin:0;padding:0 12px 8px 40px}
 .rules li{margin:2px 0}
+/* drawing together: the canvas replaces the board, sudoku-only chrome hides */
+body.drawing .sdk,body:not(.drawing) .drw{display:none!important}
+body.drawing #stage{display:none}
+.dstage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 20px}
+.dstage[hidden]{display:none}
+.dhead,.dtools{width:var(--dw,480px);max-width:100%;flex:none}
+.idea{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;background:var(--side);border:1px solid var(--line);border-left:3px solid var(--combo);border-radius:3px}
+.idea .k{color:var(--muted);font-size:12px;white-space:nowrap}
+.idea b{flex:1;font-size:16px;font-weight:600;line-height:1.3}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.seat{display:flex;align-items:center;gap:6px;min-height:30px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;background:var(--ed);color:var(--ink);text-align:left;cursor:default}
+.seat.me{border-color:var(--focus);box-shadow:inset 0 0 0 1px var(--focus)}
+.seat.free{border-style:dashed;color:var(--muted);cursor:pointer}
+.seat.free:hover{border-color:var(--focus);color:var(--ink)}
+.seat .av{width:20px;height:20px;font-size:11px}
+.seat .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .st{color:var(--muted);font-size:12px;white-space:nowrap}
+.cvbox{position:relative;width:var(--dw,480px);aspect-ratio:1;flex:none;box-shadow:0 0 0 1px var(--line),0 3px 12px rgb(0 0 0 / .18);touch-action:none}
+#cv{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.cvbox.view #cv{cursor:default}
+.curs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pcur{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff;border-radius:50%;background:var(--pc);box-shadow:0 1px 3px rgb(0 0 0 / .45);transition:left .12s linear,top .12s linear}
+.pcur span{position:absolute;left:11px;top:9px;padding:0 4px;border-radius:2px;background:var(--pc);color:#fff;font:600 10px/14px var(--ui);white-space:nowrap;opacity:.85}
+.dtools{display:flex;flex-direction:column;gap:6px}
+.drow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.drow .tool{flex:1 1 auto;padding:0 10px}
+.swc{width:28px;height:28px;flex:none;border:0;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .25)}
+.swc[aria-pressed=true]{box-shadow:0 0 0 2px var(--ed),0 0 0 4px var(--focus)}
+.szb{width:34px;height:30px;flex:none;display:grid;place-items:center;border:0;border-radius:2px;background:var(--btn2);color:var(--ink)}
+.szb i{display:block;border-radius:50%;background:currentColor}
+.szb[aria-pressed=true]{background:var(--btn);color:#fff}
+.dsep{width:1px;height:22px;margin:0 2px;background:var(--line)}
+.dnote{margin:0;color:var(--muted);font-size:12px;text-align:center}
+@media (pointer:coarse){.swc{width:34px;height:34px}.szb{width:40px;height:40px}}
+@media (max-width:759px){.dstage{padding:12px}.seat{flex-wrap:wrap;row-gap:0}.seat .st{flex-basis:100%}.seat .av+.nm+.st{padding-left:26px}}
 @keyframes pop{from{transform:scale(.6);opacity:.2}}
 @media (prefers-reduced-motion:reduce){.v{animation:none}.toast{transition:none}.pop,.combo.hot b{animation:none}.board.warn,.board.turn,.board.turn .sum,.board.turn .in,.board.turn .veil{animation:none}}
 @media (pointer:coarse){.row{min-height:40px}.pad button{height:54px}.tool{height:40px}.inp{height:36px;font-size:16px}.btn{min-height:36px}.sw{width:36px;height:36px}}
@@ -300,14 +335,15 @@ body{overflow:auto}
   <aside class="side" id="side" aria-label="Trình duyệt đề">
     <div class="vhead">Trình duyệt đề</div>
     <details class="sec" open><summary>Đề mới</summary><div class="body" id="levels"></div></details>
-    <details class="sec" open><summary>Cài đặt ván</summary><div class="body pad1">
+    <details class="sec" open><summary>Vẽ chung</summary><div class="body" id="draws"></div></details>
+    <details class="sec sdk" open><summary>Cài đặt ván</summary><div class="body pad1">
       <label class="set"><span>Số mạng mỗi người</span><select class="inp" id="livesSel"><option value="1">1 mạng</option><option value="2">2 mạng</option><option value="3">3 mạng</option><option value="5">5 mạng</option><option value="10">10 mạng</option><option value="0">Không giới hạn</option></select></label>
       <label class="set"><span>Chế độ ác quỷ</span><select class="inp" id="devilSel"><option value="0">Tắt</option><option value="30">Quay mỗi 30 giây</option><option value="60">Quay mỗi 1 phút</option><option value="120">Quay mỗi 2 phút</option></select></label>
       <p class="hint2">Áp dụng cho cả nhóm đang giải đề này. Điền sai mất 1 mạng, hết mạng thì chỉ xem và chat. Chế độ ác quỷ quay bàn 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian.</p>
     </div></details>
     <details class="sec" open><summary>Đề riêng</summary><div class="body" id="mine"></div></details>
     <details class="sec" open><summary>Gần đây <span class="cnt" id="recentCnt"></span></summary><div class="body" id="recent"></div></details>
-    <details class="sec help" open><summary>Tổ hợp của lồng</summary><div class="body pad1"><div id="helpTitle">Chưa chọn ô</div><div class="combos" id="combos"></div><p class="must" id="must"></p></div></details>
+    <details class="sec help sdk" open><summary>Tổ hợp của lồng</summary><div class="body pad1"><div id="helpTitle">Chưa chọn ô</div><div class="combos" id="combos"></div><p class="must" id="must"></p></div></details>
     <details class="sec"><summary>Cách chơi</summary><ul class="rules">
       <li>Mỗi hàng, cột, khối 3×3 có đủ số 1 đến 9.</li>
       <li>Killer: mỗi lồng nét đứt không lặp số và có tổng bằng số ở góc.</li>
@@ -316,6 +352,7 @@ body{overflow:auto}
       <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì ô thứ k được thưởng thêm k−1 điểm (tối đa +4). Điền sai là mất combo.</li>
       <li>Viền màu trên ô là chỗ người giải chung đang đứng; rê chuột (hoặc chạm) vào ô đó để xem tên.</li>
       <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
+      <li>Vẽ chung: chọn Vẽ đôi (khung chia đôi, mỗi người một nửa với một kiểu bút khác nhau) hoặc Vẽ và tô (một người vẽ nét, một người tô màu), rồi gửi mã cho bạn. Người vào trước vẽ nửa trái hoặc vẽ nét, người sau vẽ nửa phải hoặc tô màu, ai vào thêm thì xem.</li>
       <li>Số sai bị gạch đỏ. Mỗi người có số mạng theo "Cài đặt ván" (mặc định 3): sai một lần mất một mạng, hết mạng thì chỉ xem và chat.</li>
       <li><kbd>1</kbd>–<kbd>9</kbd> điền, <kbd>Shift</kbd>+số ghi chú, <kbd>N</kbd> bật ghi chú, <kbd>Del</kbd> xoá, <kbd>Ctrl</kbd>+<kbd>Z</kbd> hoàn tác, <kbd>Ctrl</kbd>+<kbd>P</kbd> bảng lệnh.</li>
     </ul></details>
@@ -344,14 +381,22 @@ body{overflow:auto}
         <div class="pad" id="pad"></div>
       </div>
     </div>
+    <div class="dstage" id="dstage" hidden>
+      <div class="dhead">
+        <div class="idea"><span class="k">Đề vẽ</span><b id="ideaText">…</b><button type="button" class="btn sec2" id="ideaBtn" title="Đổi đề vẽ cho cả nhóm (xoá tranh đang vẽ)">Đề khác</button></div>
+        <div class="seats" id="seats"></div>
+      </div>
+      <div class="cvbox" id="cvbox"><canvas id="cv" aria-label="Khung vẽ chung"></canvas><div class="curs" id="curs"></div></div>
+      <div class="dtools" id="dtools"></div>
+    </div>
   </main>
 
   <aside class="live" id="live" aria-label="Giải chung">
     <div class="vhead">Giải chung <span class="conn" id="conn"><i></i><span id="connText">Đang kết nối…</span></span></div>
     <p class="note" id="liveMsg"></p>
-    <details class="sec" open><summary>Bảng xếp hạng <span class="cnt" id="ppCnt"></span></summary><div class="body"><div id="people"></div><p class="note" id="rankNote"></p></div></details>
+    <details class="sec" open><summary><span class="sdk">Bảng xếp hạng</span><span class="drw">Người vẽ</span> <span class="cnt" id="ppCnt"></span></summary><div class="body"><div id="people"></div><p class="note" id="rankNote"></p></div></details>
     <details class="sec" open><summary>Nhật ký và chat</summary><div class="log" id="log"></div><form class="field chat" id="chatForm"><input class="inp" id="chatIn" maxlength="140" placeholder="Nhắn cho cả nhóm…" autocomplete="off" aria-label="Tin nhắn"><button type="submit" class="btn">Gửi</button></form></details>
-    <details class="sec" open><summary>Mời cùng giải</summary><div class="body">
+    <details class="sec" open><summary><span class="sdk">Mời cùng giải</span><span class="drw">Mời cùng vẽ</span></summary><div class="body">
       <div class="field"><span class="code" id="codeOut">…</span></div>
       <div class="field"><button type="button" class="btn" id="copyLink">Sao chép liên kết</button><button type="button" class="btn sec2" id="copyCode">Sao chép mã</button></div>
       <form class="field" id="joinForm"><input class="inp" id="codeIn" placeholder="Nhập mã đề, vd C-482193" autocomplete="off" spellcheck="false" aria-label="Mã đề"><button type="submit" class="btn sec2">Vào</button></form>
@@ -365,15 +410,16 @@ body{overflow:auto}
   <footer class="status">
     <button type="button" class="remote off" id="stRemote"><svg class="i" viewBox="0 0 16 16"><path d="M3 6h9l-3-3M13 10H4l3 3"/></svg><span id="stRemoteText">Giải chung</span></button>
     <button type="button" id="stCode" title="Sao chép mã đề"><svg class="i" viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 2.5-4 2.5-6.5 4.2"/></svg><span id="stCodeText">…</span></button>
-    <button type="button" id="stLives" title="Mạng còn lại, bấm để đổi số mạng"><svg class="i" viewBox="0 0 16 16"><path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3c0 3.9-5.5 7.2-5.5 7.2z"/></svg><span id="stMis">3/3</span></button>
-    <button type="button" class="devil" id="stDevil" title="Chế độ ác quỷ: thời gian đến lần quay bàn tiếp theo. Bấm để đổi" hidden><svg class="i" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v3h-3"/></svg><span class="lbl">Quay sau </span><span id="stDevilText"></span></button>
-    <span class="wide" title="Gợi ý đã dùng"><svg class="i" viewBox="0 0 16 16"><path d="M10 10.5c.1-.7.5-1.2 1-1.7A4 4 0 1 0 5 8.8c.5.5.9 1 1 1.7"/><path d="M6 12.5h4"/></svg><span id="stHint">0/3</span></span>
-    <button type="button" class="wide" id="stRank" title="Bảng xếp hạng" hidden><svg class="i" viewBox="0 0 16 16"><path d="M5 2.5h6v3.5a3 3 0 0 1-6 0z"/><path d="M5 3.5H2.5a2.5 2.5 0 0 0 2.6 2.9M11 3.5h2.5a2.5 2.5 0 0 1-2.6 2.9M8 9v3M5.5 13.5h5"/></svg><span id="stRankText"></span></button>
+    <span class="drw" id="stDraw"><svg class="i" viewBox="0 0 16 16"><path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5 13l-3 1 1-3z"/></svg><span id="stDrawText"></span></span>
+    <button type="button" class="sdk" id="stLives" title="Mạng còn lại, bấm để đổi số mạng"><svg class="i" viewBox="0 0 16 16"><path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3c0 3.9-5.5 7.2-5.5 7.2z"/></svg><span id="stMis">3/3</span></button>
+    <button type="button" class="devil sdk" id="stDevil" title="Chế độ ác quỷ: thời gian đến lần quay bàn tiếp theo. Bấm để đổi" hidden><svg class="i" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v3h-3"/></svg><span class="lbl">Quay sau </span><span id="stDevilText"></span></button>
+    <span class="wide sdk" title="Gợi ý đã dùng"><svg class="i" viewBox="0 0 16 16"><path d="M10 10.5c.1-.7.5-1.2 1-1.7A4 4 0 1 0 5 8.8c.5.5.9 1 1 1.7"/><path d="M6 12.5h4"/></svg><span id="stHint">0/3</span></span>
+    <button type="button" class="wide sdk" id="stRank" title="Bảng xếp hạng" hidden><svg class="i" viewBox="0 0 16 16"><path d="M5 2.5h6v3.5a3 3 0 0 1-6 0z"/><path d="M5 3.5H2.5a2.5 2.5 0 0 0 2.6 2.9M11 3.5h2.5a2.5 2.5 0 0 1-2.6 2.9M8 9v3M5.5 13.5h5"/></svg><span id="stRankText"></span></button>
     <span class="sp"></span>
-    <span class="wide" id="stPos">H 5, C 5</span>
-    <button type="button" class="wide" id="stNote">Ghi chú: tắt</button>
-    <span class="wide" id="stLv"></span>
-    <button type="button" id="stTime" title="Tạm dừng / tiếp tục"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.5"/></svg><span id="time">00:00</span></button>
+    <span class="wide sdk" id="stPos">H 5, C 5</span>
+    <button type="button" class="wide sdk" id="stNote">Ghi chú: tắt</button>
+    <span class="wide sdk" id="stLv"></span>
+    <button type="button" class="sdk" id="stTime" title="Tạm dừng / tiếp tục"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.5"/></svg><span id="time">00:00</span></button>
   </footer>
 </div>
 
@@ -447,8 +493,15 @@ const padBtns = [...$('#pad').children];
 const lvRow = l => `<button type="button" class="row" data-l="${l}">${icon(lvCol(l))}<span class="nm">${LV[l].short || LV[l].name}</span><span class="ds">${LVDESC[l]}</span></button>`;
 $('#levels').innerHTML = `<div class="grp">Killer</div>${['d', 't', 'k', 'c'].map(lvRow).join('')}<div class="grp">Cổ điển</div>${['sd', 'st', 'sk', 'sc'].map(lvRow).join('')}`;
 
+/* drawing rooms: VD-123456 = two halves in two styles, VT-123456 = one draws the lines, one colours them */
+const DRAWLV = { vd: { name: 'Vẽ đôi', ds: 'chia đôi, 2 kiểu bút' }, vt: { name: 'Vẽ và tô', ds: '1 vẽ nét, 1 tô màu' } };
+const DRCOL = { vd: '#4fc1ff', vt: '#d7ba7d' };
+const isDraw = c => /^V[DT]-/.test(c || '');
+const codeName = c => { const l = levelOf(c); return (LV[l] || DRAWLV[l] || { name: c }).name; };
+const penIcon = col => `<svg class="fi" viewBox="0 0 16 16"><path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5 13l-3 1 1-3z" fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+$('#draws').innerHTML = Object.keys(DRAWLV).map(l => `<button type="button" class="row" data-l="${l}">${penIcon(DRCOL[l])}<span class="nm">${DRAWLV[l].name}</span><span class="ds">${DRAWLV[l].ds}</span></button>`).join('');
 function parseCode(s) {
-  const m = /^#?\s*(s?[dtkc]|r)\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
+  const m = /^#?\s*(s?[dtkc]|r|v[dt])\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
   if (!m) return null;
   const l = m[1].toLowerCase(), n = parseInt(m[2], 10);
   if (l === 'r') return KS.CUSTOM[n] ? 'R-' + n : null;
@@ -556,6 +609,7 @@ function setHash(code) {
 async function loadCode(code) {
   const tok = ++loadTok;
   if (S) save();
+  leaveDraw();
   generating = levelOf(code);
   render();
   const p = await genAsync(generating, parseInt(code.split('-')[1], 10));
@@ -642,7 +696,7 @@ function fit() {
 const filled = () => (S && P ? S.val.reduce((n, v, i) => n + (v && v === P.solution[i] ? 1 : 0), 0) : 0);
 const colorOf = p => { const c = p && p.c; return Number.isInteger(c) && c >= 0 && c < COLORS.length ? c : 0; };
 const nameOf = p => clean(p && p.n, 24) || 'Ẩn danh';
-const mates = () => (P ? [...peerMap].filter(([, x]) => x.p && x.p.code === P.code) : []);
+const mates = () => { const c = curCode(); return c ? [...peerMap].filter(([, x]) => x.p && x.p.code === c) : []; };
 
 function cellHTML(i) {
   const v = S.val[i];
@@ -654,6 +708,7 @@ function cellHTML(i) {
   return s + '</div>';
 }
 function render() {
+  if (DR) return renderDraw();
   renderVeil();
   if (!P || !S) return;
   if (shownRot !== S.rot) placeCells(false);
@@ -712,6 +767,7 @@ function render() {
   $('#stLv').textContent = LV[P.level].name;
   $('#time').textContent = fmt(S.t);
   document.querySelectorAll('#levels .row').forEach(b => b.classList.toggle('on', b.dataset.l === P.level));
+  document.querySelectorAll('#draws .row').forEach(b => b.classList.remove('on'));
   renderCombo(); renderHelper(); renderSide(); renderLive();
 }
 function renderVeil() {
@@ -813,17 +869,19 @@ function renderLive() {
   else if (net.mode === 'claude' && net.why === 'denied') { text = 'Không vào được'; cls = 'bad'; msg = 'Trên claude.ai chỉ người cùng tổ chức với chủ trang, hoặc được mời qua nút Share và đã đăng nhập, mới vào được phòng giải chung. Người mở liên kết công khai chỉ xem và chơi một mình.' + (MIRROR ? ' Mở bản giải chung để chơi cùng mọi người.' : ''); }
   else if (net.mode === 'mqtt') { const on = clients.some(c => c.connected); text = on ? 'Trực tuyến' : 'Đang kết nối lại…'; cls = on ? 'ok' : ''; }
   else if (net.mode === 'off') { text = 'Ngoại tuyến'; cls = 'bad'; msg = 'Không tải được thư viện kết nối, đang chơi một mình.'; }
+  if (!msg && DR) msg = ms.length ? `${ms.length + 1} người trong phòng vẽ. Nét ai vẽ cũng hiện ngay cho cả nhóm.` : 'Gửi liên kết hoặc mã phòng cho bạn bè. Ai mở cùng mã sẽ vẽ chung khung này với bạn.';
   if (!msg) msg = ms.length ? `${ms.length + 1} người đang giải chung, bàn đã đúng ${filled()}/81 ô. Số ai điền cũng hiện ngay cho cả nhóm.` : 'Gửi liên kết hoặc mã đề cho bạn bè. Ai mở cùng mã sẽ giải chung bàn này với bạn.';
   conn.className = 'conn ' + cls; $('#connText').textContent = text; $('#liveMsg').textContent = msg;
   const online = cls === 'ok';
   $('#stRemote').classList.toggle('off', !online);
-  $('#stRemoteText').textContent = online ? (ms.length ? `Giải chung · ${ms.length + 1} người` : 'Giải chung · một mình') : 'Giải chung · ' + text.toLowerCase();
+  const what = DR ? 'Vẽ chung' : 'Giải chung';
+  $('#stRemoteText').textContent = online ? (ms.length ? `${what} · ${ms.length + 1} người` : `${what} · một mình`) : `${what} · ${text.toLowerCase()}`;
   $('#actBdg').textContent = ms.length ? String(ms.length + 1) : '';
-  $('#codeOut').textContent = P ? P.code : '…';
+  $('#codeOut').textContent = curCode() || '…';
   $('#swatch').style.background = COLORS[me.c];
   $('#ppCnt').textContent = String(ms.length + 1);
-  renderRank(ms);
-  const away = [...peerMap.values()].map(x => ({ n: nameOf(x.p), c: colorOf(x.p), code: parseCode(x.p && x.p.code) })).filter(x => x.code && (!P || x.code !== P.code));
+  if (DR) renderDrawPeople(ms); else if (S) renderRank(ms);
+  const cc = curCode(), away = [...peerMap.values()].map(x => ({ n: nameOf(x.p), c: colorOf(x.p), code: parseCode(x.p && x.p.code) })).filter(x => x.code && x.code !== cc);
   const ak = JSON.stringify(away), aw = $('#away');
   $('#awaySec').hidden = !away.length;
   $('#awayCnt').textContent = away.length || '';
@@ -831,7 +889,7 @@ function renderLive() {
     aw._k = ak;
     aw.replaceChildren(...away.map(x => {
       const row = el('div', 'pp'), av = el('span', 'av', x.n.charAt(0).toUpperCase()); av.style.background = COLORS[x.c];
-      const tx = el('span', 'nm', x.n); tx.append(el('span', 'sub', `${x.code} · ${LV[levelOf(x.code)].name}`));
+      const tx = el('span', 'nm', x.n); tx.append(el('span', 'sub', `${x.code} · ${codeName(x.code)}`));
       const b = el('button', 'btn', 'Vào cùng'); b.type = 'button'; b.dataset.code = x.code; b.style.marginLeft = 'auto';
       row.append(av, tx, b); return row;
     }));
@@ -896,23 +954,23 @@ const barOff = new Set();
 function renderBar() {
   const bar = $('#bar'), denied = net.mode === 'claude' && net.why === 'denied';
   let key = '', text = '', act = null;
-  if (P && window.claude && MIRROR && !barOff.has('mirror')) {
+  if (curCode() && window.claude && MIRROR && !barOff.has('mirror')) {
     key = 'mirror';
     text = denied ? 'Người ngoài tổ chức không giải chung được trên claude.ai. Bản giải chung thì ai có liên kết cũng vào được.' : 'Muốn rủ người ngoài tổ chức? Bản giải chung thì ai có liên kết cũng vào được.';
-    act = { t: 'Mở bản giải chung', href: MIRROR + '#' + P.code };
+    act = { t: 'Mở bản giải chung', href: MIRROR + '#' + curCode() };
   } else if (denied && !barOff.has('denied')) {
     key = 'denied';
     text = 'Không vào được phòng giải chung: claude.ai chỉ cho người được mời qua Share (đã đăng nhập) hoặc cùng tổ chức vào. Liên kết công khai chỉ chơi một mình.';
-  } else if (P && S && (!mates().length || S.done)) {
+  } else if ((DR || (P && S)) && (!mates().length || (S && S.done))) {
     const by = new Map();
-    for (const x of peerMap.values()) { const c = parseCode(x.p && x.p.code); if (c && c !== P.code) by.set(c, (by.get(c) || []).concat(nameOf(x.p))); }
+    for (const x of peerMap.values()) { const c = parseCode(x.p && x.p.code); if (c && c !== curCode()) by.set(c, (by.get(c) || []).concat(nameOf(x.p))); }
     let best = null;
     for (const [c, ns] of by) if (!barOff.has('join:' + c) && (!best || ns.length > best[1].length)) best = [c, ns];
     if (best) {
       const [c, ns] = best;
       key = 'join:' + c;
-      text = `${ns[0]}${ns.length > 1 ? ` và ${ns.length - 1} người nữa` : ''} đang giải đề ${c} (${LV[levelOf(c)].name}).`;
-      act = { t: 'Vào giải cùng', code: c };
+      text = `${ns[0]}${ns.length > 1 ? ` và ${ns.length - 1} người nữa` : ''} ${isDraw(c) ? 'đang vẽ chung ở phòng' : 'đang giải đề'} ${c} (${codeName(c)}).`;
+      act = { t: isDraw(c) ? 'Vào vẽ cùng' : 'Vào giải cùng', code: c };
     }
   }
   const k = JSON.stringify([key, text, act && (act.href || act.code)]);
@@ -1123,6 +1181,7 @@ function merge(pr) {
   return ch;
 }
 function syncPeers() {
+  if (DR) return syncDraw();
   if (!P || !S) return render();
   const now = new Map(), msgs = [];
   let ch = false, sc = false;
@@ -1169,32 +1228,19 @@ function syncPeers() {
       if (o && !isOut(o[3]) && isOut(e[3])) log(`${nm} đã hết mạng`, 'var(--err)');
       S.sc[p.u] = e;
     }
-    // chat: each player keeps their last few messages in their shared state; show the ones not seen yet
-    const seen = seenMsg.get(id);
-    let top = seen || 0;
-    if (Array.isArray(p.m)) for (const q of p.m.slice(-5)) {
-      if (!Array.isArray(q) || !Number.isFinite(q[0]) || typeof q[1] !== 'string') continue;
-      const txt = clean(q[1], 140);
-      if (!txt || q[0] <= (seen || 0) || (seen === undefined && Date.now() - q[0] > 1800000)) continue;
-      msgs.push([q[0], nm, col, txt]); top = Math.max(top, q[0]);
-    }
-    seenMsg.set(id, top);
+    takeChat(id, p, nm, col, msgs);
     ch = merge(p) || ch;
   }
   for (const [id, nm] of inRoom) if (!now.has(id)) log(`${nm} đã rời đề này`);
   inRoom = now;
-  if (msgs.length) {
-    msgs.sort((a, b) => a[0] - b[0]);
-    for (const [, nm, col, txt] of msgs) log(txt, col, nm);
-    const last = msgs[msgs.length - 1];
-    if (!inView($('#log'))) toast(`${last[1]}: ${last[3]}`);
-  }
+  showChat(msgs);
   if (ch) { checkWin(); save(); publish(); } else if (sc) save();
   checkOver();
   render();
 }
 function presenceObj() {
-  const p = { n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
+  if (DR) return drawPresence();
+  const p = { r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
   // the Claude room caps each person's state at 4 KiB: drop the oldest chat lines first
   while (p.m && new TextEncoder().encode(JSON.stringify(p)).length > 3800) p.m = p.m.length > 1 ? p.m.slice(1) : null;
   return p;
@@ -1203,7 +1249,7 @@ function publish(force) {
   if (pubT) return;
   pubT = setTimeout(() => {
     pubT = 0;
-    if (!P || !S || generating) return;
+    if (generating || !(DR || (P && S))) return;
     const p = presenceObj();
     if (room) room.presence(p).catch(() => {});
     if (clients.length) mqSend({ t: 's', p });
@@ -1242,7 +1288,7 @@ function mqSend(o) {
   for (const c of clients) if (c.connected) c.publish(NS, s, { qos: 0 });
 }
 function onMq(buf) {
-  if (!buf || buf.length > 6000) return;
+  if (!buf || buf.length > 20000) return;
   let m;
   try { m = JSON.parse(typeof buf === 'string' ? buf : new TextDecoder().decode(buf)); } catch (e) { return; }
   if (!m || typeof m.id !== 'string' || m.id === myId || m.id.length > 24) return;
@@ -1277,6 +1323,660 @@ async function connectMqtt() {
   addEventListener('pagehide', () => mqSend({ t: 'bye' }));
 }
 
+/* ---------- drawing together ----------
+   Each seat (a = left half / lines, b = right half / colour) is a list of strokes owned by whoever sits there.
+   A stroke is a short string: tool (p pen, e eraser, f fill), colour, size, then points as base-36 pairs on a
+   1296-unit square. Stroke ids only grow, so a copy can tell exactly which strokes it still lacks: everyone
+   shares the ids that are live and asks for the first one missing; the seat holder sends strokes from there. */
+const U = 1296, B36 = '0123456789abcdefghijklmnopqrstuvwxyz', PAPER = '#fffdf8', MAXPTS = 400, MAXOPS = 3000;
+const enc = v => { v = Math.max(0, Math.min(U - 1, Math.round(v))); return B36[(v / 36) | 0] + B36[v % 36]; };
+const OPRE = /^(?:[pe][0-9a-z]{2}(?:[0-9a-z]{4}){1,400}|f[0-9a-z]{2}[0-9a-z]{4})$/;
+function parseOp(s) {
+  if (typeof s !== 'string' || !OPRE.test(s)) return null;
+  const pts = [];
+  for (let k = 3; k < s.length; k += 4) pts.push([parseInt(s.substr(k, 2), 36), parseInt(s.substr(k + 2, 2), 36)]);
+  return { t: s[0], c: parseInt(s[1], 36), w: Math.min(2, parseInt(s[2], 36)), pts };
+}
+const mul32 = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+// a smooth line through the points (k = canvas pixels per unit)
+function line(g, pts, k, dx = 0, dy = 0) {
+  const X = i => pts[i][0] * k + dx, Y = i => pts[i][1] * k + dy, n = pts.length;
+  g.beginPath(); g.moveTo(X(0), Y(0));
+  if (n === 1) g.lineTo(X(0) + 0.01, Y(0));
+  else if (n === 2) g.lineTo(X(1), Y(1));
+  else { for (let i = 1; i < n - 1; i++) g.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2); g.lineTo(X(n - 1), Y(n - 1)); }
+  g.stroke();
+}
+// call f(x, y) every `step` pixels along the points
+function walk(pts, k, step, f) {
+  let carry = 0;
+  f(pts[0][0] * k, pts[0][1] * k);
+  for (let i = 1; i < pts.length; i++) {
+    const x0 = pts[i - 1][0] * k, y0 = pts[i - 1][1] * k, x1 = pts[i][0] * k, y1 = pts[i][1] * k, d = Math.hypot(x1 - x0, y1 - y0);
+    let t = step - carry;
+    while (t <= d) { f(x0 + (x1 - x0) * t / d, y0 + (y1 - y0) * t / d); t += step; }
+    carry = d - (t - step);
+  }
+}
+// brush styles: name, paper, palette, three sizes (units) and how a stroke looks
+const STY = {
+  chi: { nm: 'Bút chì', bg: '#fbf8f1', pal: ['#2b2b2b', '#6b6b6b', '#a3a3a3', '#8b5a2b', '#2f5d8a', '#9b2f3f', '#3f7a4a', '#c08a2e'], sz: [3, 6, 11],
+    paint(g, pts, w, k) { g.lineWidth = w; g.globalAlpha = 0.8; line(g, pts, k); g.globalAlpha = 0.3; g.lineWidth = w * 0.5; line(g, pts, k, w * 0.35, -w * 0.25); } },
+  sap: { nm: 'Bút sáp', bg: '#fffdf5', pal: ['#e63946', '#f4a261', '#e9c46a', '#2a9d8f', '#457b9d', '#8e44ad', '#2b2d42', '#ff7eb6'], sz: [8, 15, 26],
+    paint(g, pts, w, k, R) {
+      g.globalAlpha = 0.62; g.lineWidth = w * 0.8; line(g, pts, k); g.globalAlpha = 0.6;
+      const r = Math.max(0.6, w * 0.09);
+      walk(pts, k, Math.max(1, w * 0.2), (x, y) => { for (let j = 0; j < 3; j++) { const a = R() * 6.283, d = R() * w * 0.5; g.fillRect(x + Math.cos(a) * d - r, y + Math.sin(a) * d - r, r * 2, r * 2); } });
+    } },
+  nuoc: { nm: 'Màu nước', bg: '#fdfcf8', pal: ['#6fa8dc', '#f28b82', '#93c47d', '#ffd966', '#b4a7d6', '#f6b26b', '#45818e', '#c27ba0'], sz: [16, 30, 52],
+    paint(g, pts, w, k, R) { g.globalAlpha = 0.17; for (const f of [1.15, 0.9, 0.65]) { g.lineWidth = w * f; line(g, pts, k, (R() - 0.5) * w * 0.12, (R() - 0.5) * w * 0.12); } } },
+  neon: { nm: 'Đèn neon', bg: '#14142b', pal: ['#39ff14', '#ff2bd6', '#00e5ff', '#fff200', '#ff6b00', '#b388ff', '#ffffff', '#ff3860'], sz: [3, 6, 11],
+    paint(g, pts, w, k, R, col) { g.shadowColor = col; g.shadowBlur = w * 2.5; g.lineWidth = w; line(g, pts, k); g.shadowBlur = 0; g.globalAlpha = 0.9; g.strokeStyle = '#fff'; g.lineWidth = w * 0.35; line(g, pts, k); } },
+  pixel: { nm: 'Pixel', bg: '#f1f1e6', pal: ['#000000', '#7e2553', '#008751', '#ab5236', '#29adff', '#ff004d', '#ffa300', '#ffec27', '#83769c', '#ffccaa'], sz: [18, 30, 48],
+    paint(g, pts, w, k) { const seen = new Set(); walk(pts, k, w / 3, (x, y) => { const cx = Math.floor(x / w), cy = Math.floor(y / w), key = cx + ',' + cy; if (seen.has(key)) return; seen.add(key); g.fillRect(cx * w, cy * w, Math.ceil(w), Math.ceil(w)); }); } },
+  cham: { nm: 'Chấm bi', bg: '#fffaf0', pal: ['#264653', '#e76f51', '#f4a261', '#2a9d8f', '#e9c46a', '#d62828', '#6a4c93', '#1982c4'], sz: [7, 12, 20],
+    paint(g, pts, w, k, R) { walk(pts, k, w * 1.5, (x, y) => { g.beginPath(); g.arc(x, y, w * (0.38 + R() * 0.17), 0, 6.283); g.fill(); }); } },
+  muc: { nm: 'Mực tàu', bg: '#f6f0e1', pal: ['#111111', '#3b3b3b', '#7a7a7a', '#b22222', '#1f3a5f'], sz: [7, 13, 22],
+    paint(g, pts, w, k) {
+      if (pts.length < 2) { g.beginPath(); g.arc(pts[0][0] * k, pts[0][1] * k, w / 2, 0, 6.283); g.fill(); return; }
+      let lw = w;
+      for (let i = 1; i < pts.length; i++) {
+        const x0 = pts[i - 1][0] * k, y0 = pts[i - 1][1] * k, x1 = pts[i][0] * k, y1 = pts[i][1] * k, d = Math.hypot(x1 - x0, y1 - y0);
+        lw = lw * 0.6 + Math.max(w * 0.25, Math.min(w * 1.3, w * 1.5 - d * 0.9)) * 0.4;
+        g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      }
+    } },
+  but: { nm: 'Bút mực', bg: PAPER, pal: ['#1b1b1b', '#4a3426', '#1f3a5f', '#7a1f1f', '#3d5a3a'], sz: [3, 6, 11], paint(g, pts, w, k) { g.lineWidth = w; line(g, pts, k); } },
+  co: { nm: 'Cọ tô', bg: PAPER, pal: ['#ff595e', '#ff924c', '#ffca3a', '#c5ca30', '#8ac926', '#52a675', '#1982c4', '#4267ac', '#6a4c93', '#b5838d', '#f2cc8f', '#8d6e63'], sz: [14, 28, 54],
+    paint(g, pts, w, k) { g.globalAlpha = 0.92; g.lineWidth = w; line(g, pts, k); } }
+};
+const VD_STYLES = ['chi', 'sap', 'nuoc', 'neon', 'pixel', 'cham', 'muc'];
+const IDEA_A = ['Con mèo', 'Chú chó', 'Con cá voi', 'Con khủng long', 'Con cú', 'Chú chim cánh cụt', 'Con bạch tuộc', 'Con rồng', 'Chú robot', 'Phi hành gia', 'Ngôi nhà', 'Lâu đài', 'Cái cây', 'Bông hoa hướng dương', 'Cây xương rồng', 'Chiếc xe buýt', 'Chiếc thuyền buồm', 'Chiếc tàu hoả', 'Quả dưa hấu', 'Tô phở', 'Ổ bánh mì', 'Ly trà sữa', 'Chiếc bánh sinh nhật', 'Cây kem ốc quế', 'Con gà trống', 'Con trâu', 'Ông mặt trời', 'Mặt trăng', 'Ngọn núi lửa', 'Chiếc đèn lồng', 'Con ong', 'Con ếch', 'Con heo đất', 'Chiếc nón lá', 'Ông già Noel', 'Con ma', 'Người tuyết', 'Con kỳ lân', 'Chiếc xe máy', 'Con sư tử'];
+const IDEA_B = ['đang đi xe đạp', 'đội nón lá', 'ngoài vũ trụ', 'đang ngủ gật', 'đeo kính râm', 'mặc áo dài', 'đứng dưới mưa', 'đang nhảy múa', 'đang trượt ván', 'trên mặt trăng', 'biết bay', 'tí hon trong tách trà', 'đón Tết', 'trong rừng nấm', 'đang câu cá', 'làm siêu anh hùng', 'làm bằng kẹo', 'đang đánh đàn', 'đang nấu ăn', 'đi học buổi đầu tiên'];
+const seatName = (l, X) => (l === 'vd' ? (X === 'a' ? 'nửa trái' : 'nửa phải') : X === 'a' ? 'phần nét' : 'phần màu');
+const seatLabel = (l, X) => (l === 'vd' ? (X === 'a' ? 'Nửa trái' : 'Nửa phải') : X === 'a' ? 'Vẽ nét' : 'Tô màu');
+let DR = null, catchT = 0, saveDT = 0, fillT = 0, drawRaf = 0;
+const curEls = new Map();
+const cv = $('#cv'), cvbox = $('#cvbox');
+const curCode = () => (DR ? DR.code : P ? P.code : '');
+const newLayer = () => ({ ids: [], data: new Map(), ops: new Map(), hi: -1, pn: 0, ver: 0, cur: null, cv: document.createElement('canvas') });
+const ctxOf = c => c.getContext('2d');
+function clipSeat(g, X) {
+  if (DR.l !== 'vd') return;
+  const W = g.canvas.width, h = Math.round(W / 2);
+  g.beginPath(); if (X === 'a') g.rect(0, 0, h, W); else g.rect(h, 0, W - h, W); g.clip();
+}
+// one stroke onto a layer (k = pixels per unit); fills need the line layer, so they are drawn by paintFill
+function paintOp(g, o, X, id) {
+  const k = g.canvas.width / U, st = STY[DR.st[X]];
+  if (o.t === 'f') return DR.l === 'vt' && X === 'b' ? paintFill(g, o, id) : undefined;
+  g.save(); clipSeat(g, X);
+  g.lineCap = g.lineJoin = 'round';
+  if (o.t === 'e') { g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = st.sz[o.w] * 1.6 * k; line(g, o.pts, k); }
+  else { const col = st.pal[o.c] || st.pal[0]; g.strokeStyle = g.fillStyle = col; st.paint(g, o.pts, st.sz[o.w] * k, k, mul32(id * 7 + (X === 'a' ? 1 : 2)), col); }
+  g.restore();
+}
+// fill: the region around the point, walled by the line layer, measured on a coarse grid and grown by one cell
+const FM = 324;
+function fillMask() {
+  const A = DR.L.a;
+  if (DR.fm && DR.fm.v === A.ver) return DR.fm;
+  const c = DR.fmc || (DR.fmc = document.createElement('canvas'));
+  c.width = c.height = FM;
+  const g = c.getContext('2d', { willReadFrequently: true }), k = FM / U;
+  g.clearRect(0, 0, FM, FM); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#000';
+  for (let n = 0; n < A.pn; n++) {
+    const o = A.ops.get(A.ids[n]); if (!o || o.t === 'f') continue;
+    g.globalCompositeOperation = o.t === 'e' ? 'destination-out' : 'source-over';
+    g.lineWidth = Math.max(1.6, STY[DR.st.a].sz[o.w] * k * (o.t === 'e' ? 1.6 : 1));
+    line(g, o.pts, k);
+  }
+  const px = g.getImageData(0, 0, FM, FM).data, wall = new Uint8Array(FM * FM);
+  for (let i = 0; i < FM * FM; i++) wall[i] = px[i * 4 + 3] > 12 ? 1 : 0;
+  return (DR.fm = { v: A.ver, wall });
+}
+function paintFill(g, o, id) {
+  const m = fillMask(), hit = DR.fc.get(id);
+  let im = hit && hit.v === m.v ? hit.cv : null;
+  if (!im) {
+    const wall = m.wall, reg = new Uint8Array(FM * FM), N = FM * FM;
+    const sx = Math.min(FM - 1, Math.floor(o.pts[0][0] * FM / U)), sy = Math.min(FM - 1, Math.floor(o.pts[0][1] * FM / U)), s0 = sy * FM + sx;
+    if (!wall[s0]) {
+      const st = new Int32Array(N); let sp = 0; st[sp++] = s0; reg[s0] = 1;
+      while (sp) {
+        const p = st[--sp], x = p % FM;
+        if (x > 0 && !reg[p - 1] && !wall[p - 1]) { reg[p - 1] = 1; st[sp++] = p - 1; }
+        if (x < FM - 1 && !reg[p + 1] && !wall[p + 1]) { reg[p + 1] = 1; st[sp++] = p + 1; }
+        if (p >= FM && !reg[p - FM] && !wall[p - FM]) { reg[p - FM] = 1; st[sp++] = p - FM; }
+        if (p < N - FM && !reg[p + FM] && !wall[p + FM]) { reg[p + FM] = 1; st[sp++] = p + FM; }
+      }
+    }
+    im = document.createElement('canvas'); im.width = im.height = FM;
+    const gx = im.getContext('2d'), data = gx.createImageData(FM, FM), d = data.data, [r, gg, b] = hexRgb(STY.co.pal[o.c] || STY.co.pal[0]);
+    for (let p = 0; p < N; p++) {
+      const x = p % FM;
+      if (reg[p] || (x > 0 && reg[p - 1]) || (x < FM - 1 && reg[p + 1]) || (p >= FM && reg[p - FM]) || (p < N - FM && reg[p + FM])) { d[p * 4] = r; d[p * 4 + 1] = gg; d[p * 4 + 2] = b; d[p * 4 + 3] = 255; }
+    }
+    gx.putImageData(data, 0, 0);
+    DR.fc.set(id, { v: m.v, cv: im });
+  }
+  g.save(); g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, g.canvas.width, g.canvas.height); g.restore();
+}
+// paint strokes in order while none is missing; a gap waits until its stroke arrives
+function paintMore(X) {
+  const Ly = DR.L[X], g = ctxOf(Ly.cv);
+  let n = 0;
+  while (Ly.pn < Ly.ids.length) {
+    const id = Ly.ids[Ly.pn];
+    if (!Ly.data.has(id)) break;
+    const o = Ly.ops.get(id);
+    if (o) paintOp(g, o, X, id);
+    Ly.pn++; n++;
+  }
+  if (n) { Ly.ver++; if (X === 'a' && DR.l === 'vt') fillsLater(); }
+  return n;
+}
+function redrawLayer(X) {
+  const Ly = DR.L[X], g = ctxOf(Ly.cv);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, Ly.cv.width, Ly.cv.height);
+  Ly.pn = 0; Ly.ver++;
+  paintMore(X);
+  if (X === 'a' && DR.l === 'vt') fillsLater();
+}
+// colour fills follow the lines: repaint the colour layer once the lines stop changing
+function fillsLater() {
+  if (![...DR.L.b.ops.values()].some(o => o.t === 'f')) return;
+  clearTimeout(fillT);
+  fillT = setTimeout(() => { if (DR) { redrawLayer('b'); drawDirty(); } }, 250);
+}
+function drawDirty() { if (!drawRaf) drawRaf = requestAnimationFrame(composeDraw); }
+function composeDraw() {
+  drawRaf = 0;
+  if (!DR || !cv.width) return;
+  const g = ctxOf(cv), W = cv.width, h = Math.round(W / 2);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (DR.l === 'vd') { g.fillStyle = STY[DR.st.a].bg; g.fillRect(0, 0, h, W); g.fillStyle = STY[DR.st.b].bg; g.fillRect(h, 0, W - h, W); }
+  else { g.fillStyle = PAPER; g.fillRect(0, 0, W, W); }
+  // colour goes under the lines
+  for (const X of DR.l === 'vt' ? ['b', 'a'] : ['a', 'b']) {
+    const Ly = DR.L[X];
+    g.drawImage(Ly.cv, 0, 0);
+    const o = X === DR.seat ? DR.drawing && DR.drawing.o : Ly.cur;
+    if (o) livePaint(g, o, X, Ly.hi + 1);
+  }
+  if (DR.l === 'vd') { g.save(); g.strokeStyle = 'rgba(128,128,128,.6)'; g.lineWidth = Math.max(1, W / 600); g.setLineDash([W / 90, W / 120]); g.beginPath(); g.moveTo(h, 0); g.lineTo(h, W); g.stroke(); g.restore(); }
+}
+// a stroke still being drawn; an eraser shows as paper until it is done
+function livePaint(g, o, X, id) {
+  if (o.t === 'f') return;
+  if (o.t !== 'e') return paintOp(g, o, X, id);
+  const k = g.canvas.width / U, st = STY[DR.st[X]];
+  g.save(); clipSeat(g, X); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = DR.l === 'vd' ? st.bg : PAPER; g.lineWidth = st.sz[o.w] * 1.6 * k; line(g, o.pts, k); g.restore();
+}
+function fitDraw(force) {
+  if (!DR) return;
+  const ds = $('#dstage'), phone = innerWidth < 760;
+  const W = ds.clientWidth - (phone ? 24 : 40), H = ds.clientHeight - $('.dhead').offsetHeight - $('#dtools').offsetHeight - 44;
+  const size = Math.floor(Math.max(240, phone ? W : Math.min(W, H, 900)));
+  ds.style.setProperty('--dw', size + 'px');
+  const px = Math.round(size * Math.min(2, Math.max(1, devicePixelRatio || 1)));
+  if (!force && cv.width === px) return;
+  cv.width = cv.height = px;
+  for (const X of ['a', 'b']) DR.L[X].cv.width = DR.L[X].cv.height = px;
+  redrawLayer('a'); redrawLayer('b'); composeDraw();
+}
+
+/* drawing state: saved per room on this device, so a reload keeps the picture and the seat */
+function saveDraw() {
+  clearTimeout(saveDT); saveDT = 0;
+  if (!DR) return;
+  const all = store.get('ks-draw-v1') || {};
+  const lay = X => { const Ly = DR.L[X], ids = Ly.ids.filter(id => Ly.data.get(id)); return { hi: Ly.hi, ids, d: ids.map(id => Ly.data.get(id)) }; };
+  all[DR.code] = { rd: DR.rd, seat: DR.seat, jt: DR.jt, u: uid, a: lay('a'), b: lay('b'), at: Date.now() };
+  Object.keys(all).sort((x, y) => (all[y].at || 0) - (all[x].at || 0)).slice(6).forEach(k => delete all[k]);
+  store.set('ks-draw-v1', all);
+}
+const saveDrawSoon = () => { if (!saveDT) saveDT = setTimeout(saveDraw, 600); };
+function restoreDraw(sv) {
+  if (!sv || typeof sv !== 'object') return;
+  if (Number.isInteger(sv.rd) && sv.rd >= 0 && sv.rd < 1e6) DR.rd = sv.rd;
+  for (const X of ['a', 'b']) {
+    const s = sv[X], Ly = DR.L[X];
+    if (!s || !Array.isArray(s.ids) || !Array.isArray(s.d) || s.ids.length !== s.d.length) continue;
+    s.ids.forEach((id, n) => {
+      if (!Number.isInteger(id) || id < 0 || (Ly.ids.length && id <= Ly.ids[Ly.ids.length - 1])) return;
+      const o = parseOp(s.d[n]);
+      if (o) { Ly.ids.push(id); Ly.data.set(id, s.d[n]); Ly.ops.set(id, o); }
+    });
+    Ly.hi = Math.max(Number.isInteger(s.hi) ? s.hi : -1, Ly.ids.length ? Ly.ids[Ly.ids.length - 1] : -1);
+  }
+  // the seat comes back only in the same tab, so a second tab does not fight the first for it
+  if ((sv.seat === 'a' || sv.seat === 'b') && sv.u === uid && Number.isFinite(sv.jt)) { DR.seat = sv.seat; DR.jt = sv.jt; }
+}
+// the idea and the two styles come from the room code and the round, so everyone gets the same
+function setRound(rd) {
+  DR.rd = rd;
+  const R = mul32(DR.num * 7919 + rd * 104729 + (DR.l === 'vt' ? 17 : 0)), pick = a => a[Math.floor(R() * a.length)];
+  R(); DR.idea = pick(IDEA_A) + ' ' + pick(IDEA_B);
+  if (DR.l === 'vd') { const a = pick(VD_STYLES); let b = pick(VD_STYLES); while (b === a) b = pick(VD_STYLES); DR.st = { a, b }; }
+  else DR.st = { a: 'but', b: 'co' };
+}
+function newDrawRound(rd, by) {
+  setRound(rd);
+  for (const X of ['a', 'b']) { const Ly = DR.L[X]; Ly.ids = []; Ly.data.clear(); Ly.ops.clear(); Ly.hi = -1; Ly.cur = null; }
+  DR.fc = new Map(); DR.fm = null; DR.drawing = null; DR.col = 0;
+  if (DR.tool === 'f' && !(DR.l === 'vt' && DR.seat === 'b')) DR.tool = 'p';
+  redrawLayer('a'); redrawLayer('b'); drawDirty();
+  log(by ? `${by} đổi đề vẽ: ${DR.idea}` : `Đề vẽ mới: ${DR.idea}`, 'var(--combo)');
+  saveDraw();
+}
+async function nextIdea() {
+  if (!DR) return;
+  const code = DR.code;
+  if ((DR.L.a.ids.length || DR.L.b.ids.length) && !(await ask('Đổi đề vẽ?', 'Tranh đang vẽ của cả nhóm sẽ được xoá để vẽ đề mới.', 'Đổi đề'))) return;
+  if (!DR || DR.code !== code) return;
+  newDrawRound(DR.rd + 1); publish(true); renderDraw();
+}
+// who sits where: the earliest claim on a seat wins it
+function holders() {
+  const out = { a: null, b: null }, cand = [];
+  if (DR.seat) cand.push({ X: DR.seat, jt: DR.jt, u: uid, n: me.n, c: me.c, me: true });
+  for (const [id, x] of mates()) { const p = x.p; if ((p.r === 'a' || p.r === 'b') && Number.isFinite(p.jt)) cand.push({ X: p.r, jt: p.jt, u: String(p.u || id), n: nameOf(p), c: colorOf(p), id, p }); }
+  cand.sort((p, q) => p.jt - q.jt || (p.u < q.u ? -1 : p.u > q.u ? 1 : 0));
+  for (const h of cand) if (!out[h.X]) out[h.X] = h;
+  return out;
+}
+function takeSeat(X, quiet) {
+  if (!DR || DR.seat === X) return;
+  clearTimeout(DR.claimT);
+  const Ly = DR.L[X], ids = Ly.ids.filter(id => Ly.data.get(id));
+  // strokes this copy never received left with the old holder
+  if (ids.length !== Ly.ids.length) { Ly.ids = ids; redrawLayer(X); }
+  Ly.cur = null;
+  DR.seat = X; DR.jt = Math.max(Date.now(), ...mates().map(([, x]) => (Number.isFinite(x.p.jt) ? x.p.jt + 1 : 0)));
+  DR.drawing = null; DR.col = 0; DR.size = 1; DR.tool = 'p';
+  if (!quiet) { log(`Bạn vẽ ${seatName(DR.l, X)} (${STY[DR.st[X]].nm})`); toast(`Bạn vẽ ${seatName(DR.l, X)} với ${STY[DR.st[X]].nm}`); }
+  saveDraw(); publish(true); renderDraw();
+}
+function autoClaim() {
+  if (!DR || DR.seat) return;
+  // wait until connected and the others have had a moment to say where they sit (at most 8 s)
+  const on = (net.mode === 'claude' && net.ok) || (net.mode === 'mqtt' && clients.some(c => c.connected)), solo = net.mode === 'off' || (net.mode === 'claude' && net.why === 'denied');
+  if (!solo && Date.now() - DR.at < 8000) {
+    if (!on) DR.readyAt = 0; else if (!DR.readyAt) DR.readyAt = Date.now();
+    if (!DR.readyAt || Date.now() - DR.readyAt < 1500) { DR.claimT = setTimeout(autoClaim, 400); return; }
+  }
+  const h = holders(), X = !h.a ? 'a' : !h.b ? 'b' : '';
+  if (X) takeSeat(X);
+  else { toast('Hai chỗ vẽ đã có người: bạn đang xem. Có chỗ trống thì bấm vào để vẽ.'); renderDraw(); }
+}
+function openCode(c) { if (isDraw(c)) loadDraw(c); else loadCode(c); }
+function loadDraw(code) {
+  ++loadTok;
+  if (S) save();
+  leaveDraw();
+  P = null; S = null; generating = '';
+  const l = levelOf(code);
+  DR = { code, l, num: parseInt(code.split('-')[1], 10), at: Date.now(), readyAt: 0, rd: 0, seat: '', jt: 0, tool: 'p', col: 0, size: 1, pt: null, curAt: 0, ptAt: 0, tail: -1, tailAt: 0, hold: { a: null, b: null }, ps: new Map(), fc: new Map(), fm: null, fmc: null, drawing: null, claimT: 0, L: { a: newLayer(), b: newLayer() } };
+  restoreDraw((store.get('ks-draw-v1') || {})[code]);
+  setRound(DR.rd);
+  inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; liveCombo = new Map();
+  B.add('drawing'); $('#dstage').hidden = false; veil.hidden = true;
+  $('#seats')._k = $('#dtools')._k = null;
+  setHash(code);
+  log(`Mở phòng vẽ ${code} (${DRAWLV[l].name})`);
+  log(`Đề vẽ: ${DR.idea}`, 'var(--combo)');
+  syncPeers(); fitDraw(true);
+  // wait a moment to see who already sits where, then take a free seat
+  if (!DR.seat) DR.claimT = setTimeout(autoClaim, 400);
+  publish(true);
+}
+function leaveDraw() {
+  if (!DR) return;
+  saveDraw(); clearTimeout(DR.claimT); clearTimeout(fillT); clearTimeout(catchT); catchT = 0;
+  DR = null;
+  B.remove('drawing'); $('#dstage').hidden = true;
+  for (const d of curEls.values()) d.remove();
+  curEls.clear();
+  inRoom = new Map(); seenMsg = new Map(); chat = [];
+}
+
+/* drawing input: pointer strokes in my seat, a click for a fill */
+const toUnits = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * U, (e.clientY - r.top) / r.height * U].map(v => Math.max(0, Math.min(U - 1, Math.round(v)))); };
+const inMine = p => DR.l !== 'vd' || (DR.seat === 'a' ? p[0] < U / 2 : p[0] >= U / 2);
+const newStroke = (pid, p) => { const pts = [p]; return { pid, pts, o: { t: DR.tool, c: DR.col, w: DR.size, pts } }; };
+const encOp = o => o.t + B36[o.c] + B36[o.w] + o.pts.map(p => enc(p[0]) + enc(p[1])).join('');
+cv.addEventListener('pointerdown', e => {
+  if (!DR || e.button > 0) return;
+  if (!DR.seat) {
+    const h = holders(), X = !h.a ? 'a' : !h.b ? 'b' : '';
+    if (!X) return toast('Hai chỗ vẽ đã có người: bạn đang xem. Có chỗ trống thì bấm vào chỗ đó phía trên khung.');
+    takeSeat(X);
+  }
+  const p = toUnits(e);
+  if (!inMine(p)) return toast(`Bạn vẽ ${seatName(DR.l, DR.seat)} nhé`);
+  if (DR.tool === 'f') return commitOp('f' + B36[DR.col] + '0' + enc(p[0]) + enc(p[1]));
+  e.preventDefault();
+  try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  DR.drawing = newStroke(e.pointerId, p);
+  drawDirty();
+});
+cv.addEventListener('pointermove', e => {
+  if (!DR) return;
+  const now = Date.now(), d0 = DR.drawing;
+  if (d0 && e.pointerId === d0.pid) {
+    for (const ev of (e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e])) {
+      const d = DR.drawing; if (!d) break;
+      const p = toUnits(ev), q = d.pts[d.pts.length - 1];
+      if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 4) continue;
+      d.pts.push(p);
+      // a very long stroke is sent as several
+      if (d.pts.length >= MAXPTS) { endStroke(); DR.drawing = newStroke(d.pid, p); }
+    }
+    drawDirty();
+    if (mates().length && now - DR.curAt > 140) { DR.curAt = now; publish(); }
+  }
+  if (DR.seat && mates().length && now - DR.ptAt > 120) { DR.ptAt = now; DR.pt = toUnits(e); publish(); }
+});
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { if (DR && DR.drawing && e.pointerId === DR.drawing.pid) endStroke(); }));
+cv.addEventListener('pointerleave', () => { if (DR && DR.pt && !DR.drawing) { DR.pt = null; publish(); } });
+function endStroke() {
+  const d = DR && DR.drawing;
+  if (!d) return;
+  DR.drawing = null;
+  commitOp(encOp(d.o));
+}
+function commitOp(s) {
+  if (!DR || !DR.seat) return;
+  const X = DR.seat, Ly = DR.L[X], o = parseOp(s);
+  if (!o) return;
+  if (Ly.ids.length >= MAXOPS) return toast('Tranh đã quá nhiều nét: xoá bớt hoặc đổi đề nhé');
+  const id = ++Ly.hi;
+  Ly.ids.push(id); Ly.data.set(id, s); Ly.ops.set(id, o);
+  paintMore(X);
+  DR.tail = id; DR.tailAt = Date.now();
+  drawDirty(); saveDrawSoon(); publish(true);
+  if (Ly.ids.length === 1) renderTools();
+}
+function undoDraw() {
+  if (!DR || !DR.seat || DR.drawing) return;
+  const X = DR.seat, Ly = DR.L[X], id = Ly.ids.pop();
+  if (id === undefined) return toast('Chưa có nét nào để hoàn tác');
+  Ly.data.delete(id); Ly.ops.delete(id); DR.fc.delete(id);
+  redrawLayer(X); drawDirty(); saveDrawSoon(); publish(true); renderTools();
+}
+async function clearDraw() {
+  if (!DR || !DR.seat || !DR.L[DR.seat].ids.length) return;
+  const code = DR.code;
+  if (!(await ask(`Xoá hết phần ${seatName(DR.l, DR.seat)}?`, 'Mọi nét bạn đã vẽ sẽ bị xoá trên khung của cả nhóm.', 'Xoá hết'))) return;
+  if (!DR || DR.code !== code || !DR.seat) return;
+  const Ly = DR.L[DR.seat];
+  Ly.ids = []; Ly.data.clear(); Ly.ops.clear(); DR.fc = new Map();
+  redrawLayer(DR.seat); drawDirty();
+  log(`Bạn xoá hết phần ${seatName(DR.l, DR.seat)}`);
+  saveDraw(); publish(true); renderTools();
+}
+function savePng() {
+  if (!DR) return;
+  composeDraw();
+  const name = DR.code + '.png';
+  try {
+    cv.toBlob(b => {
+      if (!b) return toast('Không tải được ảnh ở đây');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast('Đã tải tranh ' + name);
+    }, 'image/png');
+  } catch (e) { toast('Không tải được ảnh ở đây'); }
+}
+
+/* drawing screen */
+const IC = {
+  pen: '<path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5 13l-3 1 1-3z"/>',
+  er: '<path d="m5 14-3-3a1 1 0 0 1 0-1.4L8.6 3a1 1 0 0 1 1.4 0l3.6 3.6a1 1 0 0 1 0 1.4L8 14"/><path d="M14.5 14H5"/>',
+  fill: '<path d="M2.5 8 8 2.5 13.5 8 8 13.5z"/><path d="M2.5 8h11"/>',
+  undo: '<path d="M6 10 2.5 6.5 6 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8H8"/>',
+  trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>',
+  dl: '<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>'
+};
+function toolBtn(data, label, ic, on) {
+  const b = el('button', 'tool'); b.type = 'button';
+  Object.assign(b.dataset, data);
+  if (on != null) b.setAttribute('aria-pressed', String(on));
+  b.innerHTML = `<svg class="i" viewBox="0 0 16 16">${IC[ic]}</svg>`; b.append(label);
+  return b;
+}
+function renderTools() {
+  if (!DR) return;
+  const X = DR.seat, box = $('#dtools'), canFill = DR.l === 'vt' && X === 'b', has = !!X && DR.L[X].ids.length > 0;
+  const h = DR.hold || { a: null, b: null };
+  const key = JSON.stringify([X, X && DR.st[X], DR.tool, DR.col, DR.size, has, !!(h.a && h.b)]);
+  if (box._k === key) return;
+  box._k = key;
+  if (!X) {
+    const r = el('div', 'drow'); r.append(toolBtn({ a: 'png' }, 'Tải ảnh', 'dl'));
+    box.replaceChildren(el('p', 'dnote', h.a && h.b ? 'Bạn đang xem hai người vẽ và chat được. Khi có chỗ trống, bấm vào chỗ đó phía trên khung để vẽ.' : 'Bấm vào chỗ trống phía trên khung để vào vẽ.'), r);
+    return fitDraw();
+  }
+  const st = STY[DR.st[X]], r1 = el('div', 'drow'), r2 = el('div', 'drow');
+  r1.append(toolBtn({ t: 'p' }, 'Bút', 'pen', DR.tool === 'p'), toolBtn({ t: 'e' }, 'Tẩy', 'er', DR.tool === 'e'));
+  if (canFill) r1.append(toolBtn({ t: 'f' }, 'Xô sơn', 'fill', DR.tool === 'f'));
+  const un = toolBtn({ a: 'undo' }, 'Hoàn tác', 'undo'), cl = toolBtn({ a: 'clear' }, 'Xoá hết', 'trash');
+  un.disabled = cl.disabled = !has;
+  r1.append(un, cl, toolBtn({ a: 'png' }, 'Tải ảnh', 'dl'));
+  st.pal.forEach((c, i) => {
+    const b = el('button', 'swc'); b.type = 'button'; b.dataset.c = i; b.style.background = c;
+    b.title = b.ariaLabel = 'Màu ' + (i + 1); b.setAttribute('aria-pressed', String(DR.tool !== 'e' && DR.col === i));
+    r2.append(b);
+  });
+  r2.append(el('span', 'dsep'));
+  [0, 1, 2].forEach(z => {
+    const b = el('button', 'szb'), i = el('i'); b.type = 'button'; b.dataset.z = z;
+    b.title = b.ariaLabel = 'Cỡ ' + ['nhỏ', 'vừa', 'lớn'][z]; b.setAttribute('aria-pressed', String(DR.size === z));
+    i.style.width = i.style.height = [5, 9, 15][z] + 'px'; b.append(i); r2.append(b);
+  });
+  box.replaceChildren(r1, r2);
+  fitDraw();
+}
+function renderCursors() {
+  const box = $('#curs'), seen = new Set();
+  for (const [id, x] of mates()) {
+    const pt = x.p.pt;
+    if (!Array.isArray(pt) || pt.length !== 2 || !pt.every(v => Number.isInteger(v) && v >= 0 && v < U)) continue;
+    seen.add(id);
+    let d = curEls.get(id);
+    if (!d) { d = el('div', 'pcur'); d.append(el('span')); box.append(d); curEls.set(id, d); }
+    d.style.setProperty('--pc', COLORS[colorOf(x.p)]); d.firstChild.textContent = nameOf(x.p);
+    d.style.left = (pt[0] / U * 100) + '%'; d.style.top = (pt[1] / U * 100) + '%';
+  }
+  for (const [id, d] of curEls) if (!seen.has(id)) { d.remove(); curEls.delete(id); }
+}
+function renderDraw() {
+  if (!DR) return;
+  const l = DR.l, h = (DR.hold = holders());
+  $('#tabIcon').outerHTML = penIcon(DRCOL[l]).replace('<svg class="fi"', '<svg class="fi" id="tabIcon"');
+  $('#tabName').textContent = DR.code + '.ve';
+  $('#crumbs').replaceChildren(el('span', '', 'killer-sudoku'), el('span', '', '›'), el('span', '', 've-chung'), el('span', '', '›'), el('b', '', DR.code + '.ve'));
+  $('#cmdText').textContent = `killer-sudoku — ${DR.code}`;
+  $('#stCodeText').textContent = DR.code;
+  $('#stDrawText').textContent = l === 'vd' ? `Vẽ đôi · ${STY[DR.st.a].nm} | ${STY[DR.st.b].nm}` : 'Vẽ và tô';
+  $('#ideaText').textContent = DR.idea;
+  document.querySelectorAll('#levels .row').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('#draws .row').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  const se = $('#seats'), sk = JSON.stringify(['a', 'b'].map(Y => (h[Y] ? [h[Y].n, h[Y].c, !!h[Y].me] : 0)).concat(DR.st.a, DR.st.b, l));
+  if (se._k !== sk) {
+    se._k = sk;
+    se.replaceChildren(...['a', 'b'].map(Y => {
+      const o = h[Y], b = el('button', 'seat' + (o ? (o.me ? ' me' : '') : ' free'));
+      b.type = 'button'; b.dataset.s = Y;
+      if (o) { const av = el('span', 'av', (o.n.charAt(0) || '?').toUpperCase()); av.style.background = COLORS[o.c]; b.append(av, el('span', 'nm', o.n + (o.me ? ' (bạn)' : ''))); }
+      else b.append(el('span', 'nm', 'Trống · bấm để vẽ'));
+      b.append(el('span', 'st', `${seatLabel(l, Y)} · ${STY[DR.st[Y]].nm}`));
+      b.title = o ? `${o.n} vẽ ${seatName(l, Y)}` : `Bấm để vẽ ${seatName(l, Y)}`;
+      return b;
+    }));
+  }
+  cvbox.classList.toggle('view', !DR.seat);
+  renderTools(); renderCursors(); renderLive(); drawDirty();
+}
+function renderDrawPeople(ms) {
+  const h = DR.hold || holders(), pe = $('#people');
+  const rows = [{ n: me.n, c: me.c, me: true, X: h.a && h.a.me ? 'a' : h.b && h.b.me ? 'b' : '' }].concat(ms.map(([id, x]) => ({ n: nameOf(x.p), c: colorOf(x.p), X: h.a && h.a.id === id ? 'a' : h.b && h.b.id === id ? 'b' : '' })));
+  const key = JSON.stringify(rows.map(r => [r.n, r.c, r.X, !!r.me]).concat(DR.l, DR.st.a, DR.st.b));
+  if (pe._k !== key) {
+    pe._k = key;
+    pe.replaceChildren(...rows.map(r => {
+      const row = el('div', 'pp'), av = el('span', 'av', (r.n.charAt(0) || '?').toUpperCase()); av.style.background = COLORS[r.c];
+      const tx = el('span', 'nm', r.n + (r.me ? ' (bạn)' : ''));
+      tx.append(el('span', 'sub', r.X ? `${seatLabel(DR.l, r.X)} · ${STY[DR.st[r.X]].nm}` : 'Đang xem'));
+      row.append(av, tx); return row;
+    }));
+  }
+  $('#rankNote').textContent = `Người vào trước vẽ ${seatName(DR.l, 'a')}, người sau vẽ ${seatName(DR.l, 'b')}. Ai vào thêm thì xem và chat; khi có chỗ trống, bấm vào chỗ đó phía trên khung để vẽ.`;
+  $('#stRank').hidden = true;
+}
+
+/* drawing sync: live stroke ids as ranges ("0-14,17-40", base 36), strokes sent from the first one a mate lacks */
+const rangesOf = ids => { const out = []; for (let k = 0; k < ids.length; k++) { let j = k; while (j + 1 < ids.length && ids[j + 1] === ids[j] + 1) j++; out.push(j > k ? ids[k].toString(36) + '-' + ids[j].toString(36) : ids[k].toString(36)); k = j; } return out.join(','); };
+function idsOf(s) {
+  if (typeof s !== 'string' || s.length > 4000) return null;
+  const out = [];
+  if (!s) return out;
+  for (const part of s.split(',')) {
+    const m = /^([0-9a-z]{1,4})(?:-([0-9a-z]{1,4}))?$/.exec(part);
+    if (!m) return null;
+    const a = parseInt(m[1], 36), b = m[2] ? parseInt(m[2], 36) : a;
+    if (b < a || (out.length && a <= out[out.length - 1]) || out.length + b - a >= MAXOPS + 50) return null;
+    for (let x = a; x <= b; x++) out.push(x);
+  }
+  return out;
+}
+// the first stroke of seat X this copy is missing, or -1
+function needOf(X) {
+  if (!DR || X === DR.seat) return -1;
+  const Ly = DR.L[X];
+  for (const id of Ly.ids) if (!Ly.data.has(id)) return id;
+  return -1;
+}
+const needFrom = (p, X) => { const nd = p.nd, v = Array.isArray(nd) ? nd[X === 'a' ? 0 : 1] : -1; return p.rd === DR.rd && Number.isInteger(v) && v >= 0 ? v : -1; };
+function drawPresence() {
+  const X = DR.seat, ms = mates();
+  // sudoku keys are sent empty: a Claude room keeps keys that are left out
+  const p = { n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, L: null, D: null,
+    r: X, rd: DR.rd, jt: X ? DR.jt : 0, pt: X && DR.pt ? DR.pt : null, nd: [needOf('a'), needOf('b')], g: null, ck: null, cur: null };
+  if (!X) return p;
+  const Ly = DR.L[X];
+  p.g = [Ly.hi, rangesOf(Ly.ids)];
+  if (!ms.length) return p;
+  const lim = room ? 3800 : 14000, size = () => new TextEncoder().encode(JSON.stringify(p)).length;
+  p.cur = DR.drawing ? encOp(DR.drawing.o) : null;
+  if (size() > lim - 1700) p.cur = null;
+  while (p.m && size() > lim - 1700) p.m = p.m.length > 1 ? p.m.slice(1) : null;
+  // strokes from the first one any mate lacks; otherwise the newest one for a few seconds
+  let from = Infinity;
+  for (const [, x] of ms) { const v = needFrom(x.p, X); if (v >= 0) from = Math.min(from, v); }
+  if (from === Infinity && Date.now() - DR.tailAt < 4000) from = DR.tail;
+  if (from !== Infinity) {
+    let left = lim - size() - 16;
+    const ck = [];
+    for (const id of Ly.ids) {
+      if (id < from) continue;
+      const s = Ly.data.get(id), n = s ? s.length + 12 : 0;
+      if (!s) continue;
+      if (n > left) break;
+      ck.push([id, s]); left -= n;
+    }
+    if (ck.length) p.ck = ck;
+  }
+  return p;
+}
+function syncDraw() {
+  const ms = mates(), now = new Map(), msgs = [], before = needOf('a') + ',' + needOf('b');
+  let ch = false;
+  // a new idea from anyone: the highest round wins
+  let top = DR.rd, by = '';
+  for (const [, x] of ms) { const rd = x.p.rd; if (Number.isInteger(rd) && rd > top && rd < 1e6) { top = rd; by = nameOf(x.p); } }
+  if (top > DR.rd) { newDrawRound(top, by); ch = true; }
+  // a mate who claimed my seat first keeps it: move to the other seat, or watch
+  let h = holders();
+  if (DR.seat && !h[DR.seat].me) {
+    const lost = DR.seat, other = lost === 'a' ? 'b' : 'a', who = h[lost].n;
+    DR.seat = ''; DR.drawing = null;
+    const t = holders()[other] ? `${who} đã vẽ ${seatName(DR.l, lost)} trước, bạn đang xem` : `${who} đã vẽ ${seatName(DR.l, lost)} trước, bạn chuyển sang ${seatName(DR.l, other)}`;
+    if (!holders()[other]) takeSeat(other, true);
+    log(t); toast(t);
+    h = holders();
+  }
+  // each seat's strokes come from whoever holds it
+  for (const X of ['a', 'b']) {
+    const o = h[X], Ly = DR.L[X];
+    if (!o || o.me) continue;
+    const p = o.p;
+    if (p.rd !== DR.rd) { if (Ly.cur) { Ly.cur = null; ch = true; } continue; }
+    let full = false, grew = false;
+    const g = p.g, ids = Array.isArray(g) && Number.isInteger(g[0]) && g[0] >= -1 && g[0] < 1e6 ? idsOf(g[1]) : null;
+    if (ids && (!ids.length || ids[ids.length - 1] <= g[0])) {
+      Ly.hi = Math.max(Ly.hi, g[0]);
+      if (ids.length !== Ly.ids.length || ids.some((v, i) => v !== Ly.ids[i])) {
+        // only new strokes on top keep what is painted; an undo or a clear repaints the layer
+        const prefix = Ly.pn <= ids.length && Ly.ids.slice(0, Ly.pn).every((v, i) => v === ids[i]), keep = new Set(ids);
+        for (const id of [...Ly.data.keys()]) if (!keep.has(id)) { Ly.data.delete(id); Ly.ops.delete(id); DR.fc.delete(id); }
+        Ly.ids = ids;
+        if (prefix) grew = true; else full = true;
+      }
+    }
+    if (Array.isArray(p.ck)) {
+      const live = new Set(Ly.ids);
+      for (const e of p.ck.slice(0, 800)) {
+        if (!Array.isArray(e) || !Number.isInteger(e[0]) || typeof e[1] !== 'string' || Ly.data.has(e[0]) || !live.has(e[0])) continue;
+        const op = parseOp(e[1]);
+        Ly.data.set(e[0], op ? e[1] : '');
+        if (op) Ly.ops.set(e[0], op);
+        grew = true;
+      }
+    }
+    const cur = typeof p.cur === 'string' ? parseOp(p.cur) : null;
+    if (cur || Ly.cur) { Ly.cur = cur && cur.t !== 'f' ? cur : null; ch = true; }
+    if (full) { redrawLayer(X); ch = true; } else if (grew && paintMore(X)) ch = true;
+  }
+  for (const [id, x] of ms) {
+    const p = x.p, nm = nameOf(p), col = COLORS[colorOf(p)], r = h.a && h.a.id === id ? 'a' : h.b && h.b.id === id ? 'b' : '';
+    now.set(id, nm);
+    if (!inRoom.has(id)) log(`${nm} đã vào vẽ cùng${r ? ` (${seatName(DR.l, r)})` : ''}`, col);
+    else if (r && DR.ps.get(id) !== r) log(`${nm} vẽ ${seatName(DR.l, r)}`, col);
+    DR.ps.set(id, r);
+    takeChat(id, p, nm, col, msgs);
+  }
+  for (const [id, nm] of inRoom) if (!now.has(id)) { log(`${nm} đã rời phòng vẽ`); DR.ps.delete(id); }
+  inRoom = now;
+  showChat(msgs);
+  if (ch) { saveDrawSoon(); drawDirty(); }
+  // tell the holder what I still lack; keep sending to a mate who lacks mine
+  if (needOf('a') + ',' + needOf('b') !== before) publish();
+  if (DR.seat && !catchT && ms.some(([, x]) => needFrom(x.p, DR.seat) >= 0)) catchT = setTimeout(() => { catchT = 0; publish(true); }, 300);
+  renderDraw();
+}
+// chat: each player keeps their last few messages in their shared state; show the ones not seen yet
+function takeChat(id, p, nm, col, msgs) {
+  const seen = seenMsg.get(id);
+  let top = seen || 0;
+  if (Array.isArray(p.m)) for (const q of p.m.slice(-5)) {
+    if (!Array.isArray(q) || !Number.isFinite(q[0]) || typeof q[1] !== 'string') continue;
+    const txt = clean(q[1], 140);
+    if (!txt || q[0] <= (seen || 0) || (seen === undefined && Date.now() - q[0] > 1800000)) continue;
+    msgs.push([q[0], nm, col, txt]); top = Math.max(top, q[0]);
+  }
+  seenMsg.set(id, top);
+}
+function showChat(msgs) {
+  if (!msgs.length) return;
+  msgs.sort((a, b) => a[0] - b[0]);
+  for (const [, nm, col, txt] of msgs) log(txt, col, nm);
+  const last = msgs[msgs.length - 1];
+  if (!inView($('#log'))) toast(`${last[1]}: ${last[3]}`);
+}
+
 /* ---------- small UI pieces ---------- */
 let toastT = 0;
 function toast(t) { $('#toastText').textContent = t; $('#toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('show'), 2600); }
@@ -1291,10 +1991,10 @@ function ask(title, text, ok) {
     document.addEventListener('keydown', key, true);
   });
 }
-function inviteLink() { return (MIRROR || (window.claude ? ARTIFACT : location.href.split('#')[0])) + '#' + P.code; }
+function inviteLink() { return (MIRROR || (window.claude ? ARTIFACT : location.href.split('#')[0])) + '#' + curCode(); }
 function copy(text, ok) { try { navigator.clipboard.writeText(text).then(() => toast(ok), () => toast(text)); } catch (e) { toast(text); } }
-const copyCode = () => P && copy(P.code, `Đã chép mã ${P.code}`);
-const copyLink = () => P && copy(inviteLink(), 'Đã chép liên kết mời vào đề ' + P.code);
+const copyCode = () => curCode() && copy(curCode(), `Đã chép mã ${curCode()}`);
+const copyLink = () => curCode() && copy(inviteLink(), (DR ? 'Đã chép liên kết mời vào phòng vẽ ' : 'Đã chép liên kết mời vào đề ') + curCode());
 const wide = () => innerWidth >= 1200, mid = () => innerWidth >= 760 && innerWidth < 1200;
 const B = document.body.classList;
 function updateAct() {
@@ -1312,7 +2012,9 @@ function openLive() {
 let palItems = [], palAt = 0;
 function commands(q) {
   const code = parseCode(q), list = [];
-  if (code) list.push({ t: `Mở đề ${code}`, run: () => loadCode(code) });
+  if (code) list.push({ t: `${isDraw(code) ? 'Vào phòng vẽ' : 'Mở đề'} ${code}`, run: () => openCode(code) });
+  if (DR) list.push({ t: 'Vẽ: đổi đề vẽ', run: nextIdea }, { t: 'Vẽ: hoàn tác nét', k: 'Ctrl+Z', run: undoDraw }, { t: 'Vẽ: tải tranh (PNG)', run: savePng });
+  Object.keys(DRAWLV).forEach(l => list.push({ t: `Phòng vẽ mới: ${DRAWLV[l].name} (${DRAWLV[l].ds})`, run: () => loadDraw(randomCode(l)) }));
   ['d', 't', 'k', 'c', 'sd', 'st', 'sk', 'sc'].forEach(l => list.push({ t: `Đề mới: ${LV[l].classic ? 'Cổ điển' : 'Killer'} · ${LV[l].short || LV[l].name}`, run: () => loadCode(randomCode(l)) }));
   Object.keys(KS.CUSTOM).forEach(n => list.push({ t: `Mở đề riêng R-${n}`, run: () => loadCode('R-' + n) }));
   LIVES_OPTS.forEach(n => list.push({ t: `Số mạng mỗi người: ${n || 'không giới hạn'}${S && S.lv.n === n ? ' (đang dùng)' : ''}`, run: () => setLives(n) }));
@@ -1320,6 +2022,7 @@ function commands(q) {
   list.push({ t: 'Sao chép liên kết mời', run: copyLink }, { t: 'Sao chép mã đề', run: copyCode }, { t: 'Mở bảng giải chung', run: openLive },
     { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
     { t: S && S.paused ? 'Tiếp tục' : 'Tạm dừng', run: togglePause }, { t: 'Làm lại đề này', run: restart });
+  if (DR) for (let k = list.length - 1; k >= 0; k--) if (/^(Số mạng|Chế độ ác quỷ|Ghi chú|Hoàn tác$|Gợi ý|Tạm dừng|Tiếp tục|Làm lại)/.test(list[k].t)) list.splice(k, 1);
   if (code) return list.slice(0, 1);
   const w = norm(q).trim();
   return w ? list.filter(x => norm(x.t).includes(w)) : list;
@@ -1339,10 +2042,28 @@ boardEl.addEventListener('pointerdown', e => { const c = e.target.closest('.cell
 $('#pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) enter(+b.dataset.d, noteMode); });
 $('#undoBtn').onclick = undo; $('#eraseBtn').onclick = erase; $('#hintBtn').onclick = hint; $('#noteBtn').onclick = toggleNote;
 $('#stNote').onclick = toggleNote; $('#stTime').onclick = togglePause; $('#stCode').onclick = copyCode; $('#stRemote').onclick = openLive;
-$('#newBtn').onclick = () => loadCode(randomCode(P ? P.level : 'c'));
+$('#newBtn').onclick = () => (DR ? loadDraw(randomCode(DR.l)) : loadCode(randomCode(P ? P.level : 'c')));
+$('#draws').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) loadDraw(randomCode(b.dataset.l)); });
+$('#ideaBtn').onclick = nextIdea;
+$('#seats').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b || !DR || DR.seat === b.dataset.s) return;
+  if (holders()[b.dataset.s]) return toast('Chỗ này đã có người vẽ');
+  takeSeat(b.dataset.s);
+});
+$('#dtools').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !DR) return;
+  const d = b.dataset;
+  if (d.a === 'undo') return undoDraw();
+  if (d.a === 'clear') return clearDraw();
+  if (d.a === 'png') return savePng();
+  if (d.t) DR.tool = d.t;
+  else if (d.c != null) { DR.col = +d.c; if (DR.tool === 'e') DR.tool = 'p'; }
+  else if (d.z != null) DR.size = +d.z;
+  renderTools();
+});
 $('#cmdBtn').onclick = openPal;
 $('#levels').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) loadCode(randomCode(b.dataset.l)); });
-for (const id of ['#mine', '#recent', '#away']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) { const c = parseCode(b.dataset.code); if (c && (!P || c !== P.code)) loadCode(c); } });
+for (const id of ['#mine', '#recent', '#away']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) { const c = parseCode(b.dataset.code); if (c && c !== curCode()) openCode(c); } });
 veil.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a || !S) return;
   if (a.dataset.act === 'resume') { S.paused = false; render(); }
@@ -1360,7 +2081,7 @@ boardEl.addEventListener('animationend', e => { if (e.target === boardEl && e.an
 $('#chatForm').addEventListener('submit', e => {
   e.preventDefault();
   const t = clean($('#chatIn').value, 140);
-  if (!t || !P || !S) return;
+  if (!t || !curCode()) return;
   $('#chatIn').value = '';
   lastMid = Math.max(Date.now(), lastMid + 1);
   chat = chat.concat([[lastMid, t]]).slice(-3);
@@ -1370,15 +2091,15 @@ $('#chatForm').addEventListener('submit', e => {
 $('#bar').addEventListener('click', e => {
   if (e.target.closest('[data-x]')) { barOff.add($('#bar').dataset.key); return renderBar(); }
   const b = e.target.closest('[data-code]');
-  if (b) { const c = parseCode(b.dataset.code); if (c && (!P || c !== P.code)) loadCode(c); }
+  if (b) { const c = parseCode(b.dataset.code); if (c && c !== curCode()) openCode(c); }
 });
 $('#joinForm').addEventListener('submit', e => {
   e.preventDefault();
   const c = parseCode($('#codeIn').value);
-  if (!c) return toast('Mã chưa đúng. Ví dụ: C-482193, hoặc R-1 cho đề riêng');
+  if (!c) return toast('Mã chưa đúng. Ví dụ: C-482193, R-1 cho đề riêng, VD-123456 cho phòng vẽ');
   $('#codeIn').value = '';
-  if (P && c === P.code) return toast('Bạn đang ở đề này rồi');
-  loadCode(c);
+  if (c === curCode()) return toast(DR ? 'Bạn đang ở phòng vẽ này rồi' : 'Bạn đang ở đề này rồi');
+  openCode(c);
 });
 $('#nick').value = me.n;
 $('#nick').addEventListener('input', () => { const n = clean($('#nick').value, 24); if (!n) return; me.n = n; store.set('ks-me', me); publish(); renderLive(); });
@@ -1409,7 +2130,20 @@ document.addEventListener('keydown', e => {
   if (!$('#dlg').hidden || !$('#pal').hidden) return;
   if ((e.ctrlKey || e.metaKey) && ['p', 'P', 'k', 'K'].includes(e.key) || e.key === 'F1') { e.preventDefault(); return openPal(); }
   const t = e.target;
-  if (!S || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+  if (DR) {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); return undoDraw(); }
+    if (e.ctrlKey || e.metaKey || e.altKey || !DR.seat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'b') DR.tool = 'p';
+    else if (k === 'e') DR.tool = 'e';
+    else if (k === 'f' && DR.l === 'vt' && DR.seat === 'b') DR.tool = 'f';
+    else if (k === '[') DR.size = Math.max(0, DR.size - 1);
+    else if (k === ']') DR.size = Math.min(2, DR.size + 1);
+    else return;
+    return renderTools();
+  }
+  if (!S) return;
   if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); return undo(); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '');
@@ -1425,8 +2159,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); return erase(); }
   if (e.key === 'n' || e.key === 'N') toggleNote();
 });
-addEventListener('hashchange', () => { const c = parseCode(location.hash.slice(1)); if (c && (!P || c !== P.code)) loadCode(c); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+addEventListener('hashchange', () => { const c = parseCode(location.hash.slice(1)); if (c && c !== curCode()) openCode(c); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); saveDraw(); } });
 addEventListener('resize', () => { updateAct(); fit(); });
 setInterval(() => {
   if (!ready() || teamOut() || document.visibilityState !== 'visible') return;
@@ -1438,13 +2172,15 @@ const roBoard = new ResizeObserver(() => drawSvg());
 roBoard.observe(boardEl);
 const roStage = new ResizeObserver(() => fit());
 roStage.observe($('#stage'));
+const roDraw = new ResizeObserver(() => fitDraw());
+roDraw.observe($('#dstage'));
 updateAct(); fit();
 
 if (window.claude && window.claude.hot && window.claude.hot.snapshot) { try { window.claude.hot.snapshot(() => ({ game: snap() })); } catch (e) {} }
 function start(data) {
   hotGame = data && data.game && typeof data.game.code === 'string' ? data.game : null;
   const code = parseCode(location.hash.slice(1)) || (hotGame && parseCode(hotGame.code)) || parseCode(store.get('ks-last')) || randomCode('c');
-  loadCode(code);
+  openCode(code);
   connect();
 }
 const hot = window.claude && window.claude.hot;
