@@ -4,7 +4,7 @@ Trò chơi Killer Sudoku bằng tiếng Việt, chạy hoàn toàn trên trình 
 
 - 4 độ khó: Dễ, Trung bình, Khó, Chuyên gia. Đề được tạo ngẫu nhiên và luôn có đúng một lời giải.
 - **Hai kiểu chơi**: Killer (lồng nét đứt có tổng) và Cổ điển (sudoku thường, có số cho sẵn in đậm). Cổ điển Dễ và Trung bình giải được chỉ bằng loại trừ đơn giản (naked/hidden single); Khó và Chuyên gia cần kỹ thuật cao hơn.
-- **Chế độ ác quỷ** (mục "Cài đặt ván" hoặc bảng lệnh `Ctrl+P`): bàn tự quay 90° theo chiều kim đồng hồ sau mỗi 30 giây, 1 phút hoặc 2 phút chơi. 3 giây trước khi quay, viền bàn nháy đỏ, còn thanh trạng thái thì luôn đếm ngược. Chữ số vẫn đứng thẳng, tổng của lồng luôn nằm ở ô trên cùng bên trái của lồng, phím mũi tên đi theo hướng trên màn hình. Cài đặt dùng chung cho cả nhóm như số mạng, nhưng bàn của mỗi người quay theo đồng hồ của người đó. Giải xong hoặc làm lại đề thì bàn về hướng cũ.
+- **Chế độ ác quỷ** (mục "Cài đặt ván" hoặc bảng lệnh `Ctrl+P`): bàn tự quay 90° theo chiều kim đồng hồ sau mỗi 30 giây, 1 phút hoặc 2 phút chơi. 3 giây trước khi quay, viền bàn nháy đỏ, còn thanh trạng thái thì luôn đếm ngược. Chữ số vẫn đứng thẳng, tổng của lồng luôn nằm ở ô trên cùng bên trái của lồng, phím mũi tên đi theo hướng trên màn hình. Cài đặt dùng chung cho cả nhóm như số mạng, và bàn của cả nhóm quay cùng lúc: số lần quay được tính theo giờ thực từ lúc ai đó đổi cài đặt (mốc này đi kèm cài đặt), nên tab để nền hay đang tạm dừng mở lại vẫn khớp với mọi người. Giải xong hoặc làm lại đề thì bàn về hướng cũ và đếm lại từ đầu.
 - Ghi chú (bút chì), hoàn tác, xoá, 3 gợi ý mỗi ván, bấm giờ, tạm dừng.
 - **Số đúng được khoá**: ô đã điền đúng (do mình, người giải chung hay gợi ý) thì không ai sửa, xoá hay hoàn tác được nữa, nên bấm nhầm vào ô đã đúng không bị mất mạng. Số nào đã đúng đủ 9 ô thì nút số đó mờ đi và không điền thêm được. Chỉ "Làm lại đề" mới xoá được các ô này.
 - **Số mạng** (mục "Cài đặt ván", bảng lệnh `Ctrl+P`, hoặc bấm biểu tượng tim ở thanh trạng thái): 1, 2, 3, 5, 10 hoặc không giới hạn, mặc định 3. Mỗi lần điền sai mất 1 mạng. Hết mạng thì chỉ xem và chat, cả nhóm giải tiếp. Khi mọi người đang online đều hết mạng thì ván thua và có nút "Làm lại đề". Cài đặt dùng chung cho cả nhóm cùng đề: ai đổi thì cả nhóm theo.
@@ -24,6 +24,8 @@ Ai mở **cùng mã đề** sẽ dùng chung một bàn theo thời gian thực:
 **Bảng xếp hạng** (panel "Giải chung", cập nhật ngay khi có người điền): mỗi ô mới điền đúng được 1 điểm, mỗi lần điền sai bị trừ 1 điểm, cộng thêm điểm thưởng combo; ô điền bằng gợi ý không tính. Bảng ghi rõ ai đúng nhiều nhất, ai sai nhiều nhất, ai có combo cao nhất, và ai đang trong combo. Người đã rời vẫn được giữ trong bảng. Khi giải xong, cả nhóm thấy **bảng tổng kết** (hạng, số đúng, số sai, điểm), và kết quả cũng được ghi vào Nhật ký. "Làm lại đề" xoá bàn và tính lại bảng xếp hạng từ đầu cho cả nhóm.
 
 **Chat**: ô nhắn tin nằm dưới Nhật ký, chỉ người đang giải cùng đề thấy. Tin nhắn đi cùng trạng thái của từng người (3 tin gần nhất), nên trên claude.ai người chỉ có quyền xem vẫn chat được, và ai vào trong vòng 30 phút vẫn đọc được các tin gần đây.
+
+Ai đang dùng bản cũ của trang (mở từ trước lần cập nhật gần nhất) thì phía trên bàn hiện thông báo nhờ họ tải lại trang, vì bản cũ không hiểu các cài đặt mới như chế độ ác quỷ.
 
 Bàn chung được ghép theo từng ô: thay đổi mới hơn thắng (đồng hồ Lamport), nên ai vào sau sẽ nhận được bàn hiện tại từ những người đang chơi.
 

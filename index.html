@@ -339,7 +339,7 @@ body{overflow:auto}
     <details class="sec sdk" open><summary>Cài đặt ván</summary><div class="body pad1">
       <label class="set"><span>Số mạng mỗi người</span><select class="inp" id="livesSel"><option value="1">1 mạng</option><option value="2">2 mạng</option><option value="3">3 mạng</option><option value="5">5 mạng</option><option value="10">10 mạng</option><option value="0">Không giới hạn</option></select></label>
       <label class="set"><span>Chế độ ác quỷ</span><select class="inp" id="devilSel"><option value="0">Tắt</option><option value="30">Quay mỗi 30 giây</option><option value="60">Quay mỗi 1 phút</option><option value="120">Quay mỗi 2 phút</option></select></label>
-      <p class="hint2">Áp dụng cho cả nhóm đang giải đề này. Điền sai mất 1 mạng, hết mạng thì chỉ xem và chat. Chế độ ác quỷ quay bàn 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian.</p>
+      <p class="hint2">Áp dụng cho cả nhóm đang giải đề này. Điền sai mất 1 mạng, hết mạng thì chỉ xem và chat. Chế độ ác quỷ quay bàn 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian, bàn của cả nhóm quay cùng lúc.</p>
     </div></details>
     <details class="sec" open><summary>Đề riêng</summary><div class="body" id="mine"></div></details>
     <details class="sec" open><summary>Gần đây <span class="cnt" id="recentCnt"></span></summary><div class="body" id="recent"></div></details>
@@ -348,7 +348,7 @@ body{overflow:auto}
       <li>Mỗi hàng, cột, khối 3×3 có đủ số 1 đến 9.</li>
       <li>Killer: mỗi lồng nét đứt không lặp số và có tổng bằng số ở góc.</li>
       <li>Cổ điển: không có lồng, chỉ có các số cho sẵn (in đậm).</li>
-      <li>Chế độ ác quỷ: bàn tự quay 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian; 3 giây trước khi quay, viền bàn nháy đỏ.</li>
+      <li>Chế độ ác quỷ: bàn tự quay 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian, bàn của cả nhóm quay cùng lúc (kể cả khi tạm dừng); 3 giây trước khi quay, viền bàn nháy đỏ.</li>
       <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì ô thứ k được thưởng thêm k−1 điểm (tối đa +4). Điền sai là mất combo.</li>
       <li>Viền màu trên ô là chỗ người giải chung đang đứng; rê chuột (hoặc chạm) vào ô đó để xem tên.</li>
       <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
@@ -440,6 +440,8 @@ const LVDESC = { d: '37 lồng · có gợi ý', t: '33 lồng', k: '29 lồng',
 const levelOf = code => code.split('-')[0].toLowerCase();
 const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
+// bumped when what players share changes; a mate with a lower number (or none) runs an older copy of the page
+const BUILD = 8;
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
 const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
@@ -624,6 +626,7 @@ async function loadCode(code) {
   hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map();
   setHash(P.code); save();
   log(`Mở đề ${P.code} (${LV[P.level].name})`);
+  S.rot = devilRot();
   placeCells(false); syncPeers(); armCombo(); publish(true);
 }
 
@@ -954,7 +957,12 @@ const barOff = new Set();
 function renderBar() {
   const bar = $('#bar'), denied = net.mode === 'claude' && net.why === 'denied';
   let key = '', text = '', act = null;
-  if (curCode() && window.claude && MIRROR && !barOff.has('mirror')) {
+  const ms = mates(), old = ms.filter(([, x]) => !(x.p.bv >= BUILD)).map(([, x]) => nameOf(x.p)), newer = ms.some(([, x]) => Number.isInteger(x.p.bv) && x.p.bv > BUILD);
+  if (newer && !barOff.has('newer')) {
+    key = 'newer'; text = 'Đã có bản mới của trang. Tải lại để dùng cùng bản với cả nhóm.'; act = { t: 'Tải lại', reload: 1 };
+  } else if (old.length && !barOff.has('old')) {
+    key = 'old'; text = `${old.slice(0, 3).join(', ')}${old.length > 3 ? ` và ${old.length - 3} người nữa` : ''} đang dùng bản cũ của trang: nhờ họ tải lại trang (F5), không thì chế độ ác quỷ và các tính năng mới không chạy đúng cho cả nhóm.`;
+  } else if (curCode() && window.claude && MIRROR && !barOff.has('mirror')) {
     key = 'mirror';
     text = denied ? 'Người ngoài tổ chức không giải chung được trên claude.ai. Bản giải chung thì ai có liên kết cũng vào được.' : 'Muốn rủ người ngoài tổ chức? Bản giải chung thì ai có liên kết cũng vào được.';
     act = { t: 'Mở bản giải chung', href: MIRROR + '#' + curCode() };
@@ -976,11 +984,12 @@ function renderBar() {
   const k = JSON.stringify([key, text, act && (act.href || act.code)]);
   if (bar._k === k) return;
   bar._k = k; bar.dataset.key = key; bar.hidden = !key;
-  bar.classList.toggle('warn', key === 'denied' || (key === 'mirror' && denied));
+  bar.classList.toggle('warn', key === 'denied' || key === 'old' || (key === 'mirror' && denied));
   if (!key) return;
   $('#barText').textContent = text;
   const btns = [];
   if (act && act.href) { const a = el('a', 'btn', act.t); a.href = act.href; a.target = '_blank'; a.rel = 'noopener'; btns.push(a); }
+  else if (act && act.reload) { const b = el('button', 'btn', act.t); b.type = 'button'; b.dataset.reload = '1'; btns.push(b); }
   else if (act) { const b = el('button', 'btn', act.t); b.type = 'button'; b.dataset.code = act.code; btns.push(b); }
   const x = el('button', 'bx', '×'); x.type = 'button'; x.dataset.x = '1'; x.title = 'Ẩn thông báo'; x.setAttribute('aria-label', 'Ẩn thông báo');
   btns.push(x);
@@ -1055,12 +1064,12 @@ function setLives(n) {
   toast(`Số mạng mỗi người: ${livesText(n)}`);
   after();
 }
-// a new devil setting (mine or a mate's): a new interval counts from now, and turning it off puts the board back
-function applyDevil(dv) {
-  const was = S.dv.n;
-  S.dv = dv;
-  if (dv.n !== was) { S.rotAt = S.t; if (!dv.n) S.rot = 0; }
-}
+// devil mode turns everyone's board at the same moment: quarter turns are counted on the wall clock from the last
+// change of the setting, a moment that travels with the setting, so a tab left in the background is in step again
+// as soon as it is shown (it used to count each player's own play time, and a hidden tab never turned)
+const devilAge = () => Math.max(0, (Date.now() - S.dv.t) / 1000);
+const devilRot = () => (S && S.dv.n && !S.done ? Math.floor(devilAge() / S.dv.n) % 4 : 0);
+function applyDevil(dv) { S.dv = dv; S.rot = devilRot(); }
 function setDevil(n) {
   if (!P || !S || !DEVIL_OPTS.includes(n)) return;
   store.set('ks-devil', n);
@@ -1070,15 +1079,16 @@ function setDevil(n) {
   toast(n ? `Chế độ ác quỷ: ${devilText(n)}` : 'Đã tắt chế độ ác quỷ');
   after();
 }
-// once per second of play
+// once a second while the page is shown
 function devilTick() {
-  if (S.dv.n && S.t - S.rotAt >= S.dv.n) { S.rot = (S.rot + 1) % 4; S.rotAt = S.t; placeCells(true); save(); render(); }
+  const r = devilRot();
+  if (r !== S.rot) { S.rot = r; placeCells(true); render(); }
   else renderDevil();
 }
 function renderDevil() {
   const n = P && S ? S.dv.n : 0, b = $('#stDevil');
   b.hidden = !n;
-  const live = !!n && !S.done && !S.paused && !generating && !teamOut(), left = n ? Math.max(0, n - (S.t - S.rotAt)) : 0;
+  const live = !!n && !S.done && !generating && !teamOut(), left = n ? Math.max(1, Math.ceil(n - (devilAge() % n))) : 0;
   if (n) { b.querySelector('.lbl').hidden = !live; $('#stDevilText').textContent = live ? fmt(left) : 'Ác quỷ'; }
   const warn = live && left <= 3;
   b.classList.toggle('warn', warn);
@@ -1158,6 +1168,7 @@ async function restart() {
   if (!yes) return;
   for (let i = 0; i < 81; i++) if (!P.givens[i] && S.val[i]) bump(i, 0);
   newRound(); S.paused = false;
+  if (S.dv.n) applyDevil({ n: S.dv.n, v: S.dv.v + 1, t: Date.now() });
   act(-1, 0); log('Bạn đã làm lại đề');
   after();
 }
@@ -1240,7 +1251,7 @@ function syncPeers() {
 }
 function presenceObj() {
   if (DR) return drawPresence();
-  const p = { r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
+  const p = { bv: BUILD, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
   // the Claude room caps each person's state at 4 KiB: drop the oldest chat lines first
   while (p.m && new TextEncoder().encode(JSON.stringify(p)).length > 3800) p.m = p.m.length > 1 ? p.m.slice(1) : null;
   return p;
@@ -1875,7 +1886,7 @@ const needFrom = (p, X) => { const nd = p.nd, v = Array.isArray(nd) ? nd[X === '
 function drawPresence() {
   const X = DR.seat, ms = mates();
   // sudoku keys are sent empty: a Claude room keeps keys that are left out
-  const p = { n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, L: null, D: null,
+  const p = { bv: BUILD, n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, L: null, D: null,
     r: X, rd: DR.rd, jt: X ? DR.jt : 0, pt: X && DR.pt ? DR.pt : null, nd: [needOf('a'), needOf('b')], g: null, ck: null, cur: null };
   if (!X) return p;
   const Ly = DR.L[X];
@@ -2102,6 +2113,7 @@ $('#chatForm').addEventListener('submit', e => {
 });
 $('#bar').addEventListener('click', e => {
   if (e.target.closest('[data-x]')) { barOff.add($('#bar').dataset.key); return renderBar(); }
+  if (e.target.closest('[data-reload]')) return location.reload();
   const b = e.target.closest('[data-code]');
   if (b) { const c = parseCode(b.dataset.code); if (c && c !== curCode()) openCode(c); }
 });
@@ -2172,12 +2184,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'n' || e.key === 'N') toggleNote();
 });
 addEventListener('hashchange', () => { const c = parseCode(location.hash.slice(1)); if (c && c !== curCode()) openCode(c); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); saveDraw(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); saveDraw(); } else if (P && S && !generating && !DR) devilTick(); });
 addEventListener('resize', () => { updateAct(); fit(); });
 setInterval(() => {
-  if (!ready() || teamOut() || document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible' || !P || !S || generating) return;
+  if (!S.done && !teamOut()) devilTick();
+  if (!ready() || teamOut()) return;
   S.t++; $('#time').textContent = fmt(S.t);
-  devilTick();
   if (S.t % 10 === 0) save();
 }, 1000);
 const roBoard = new ResizeObserver(() => drawSvg());
