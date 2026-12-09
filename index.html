@@ -1909,7 +1909,7 @@ function syncDraw() {
   // a new idea from anyone: the highest round wins
   let top = DR.rd, by = '';
   for (const [, x] of ms) { const rd = x.p.rd; if (Number.isInteger(rd) && rd > top && rd < 1e6) { top = rd; by = nameOf(x.p); } }
-  if (top > DR.rd) { newDrawRound(top, by); ch = true; }
+  if (top > DR.rd) { newDrawRound(top, by); ch = true; publish(); }
   // a mate who claimed my seat first keeps it: move to the other seat, or watch
   let h = holders();
   if (DR.seat && !h[DR.seat].me) {
