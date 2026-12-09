@@ -201,6 +201,11 @@
     k: { name: 'Khó', target: 29, max: 4, givens: 0, effort: 900 },
     c: { name: 'Chuyên gia', target: 25, max: 5, givens: 0, effort: 4000 },
     r: { name: 'Đề riêng' },
+    // classic sudoku: effort 1 means the puzzle must stay solvable by naked and hidden singles alone
+    sd: { name: 'Cổ điển dễ', short: 'Dễ', classic: true, clues: 38, effort: 1, sym: true },
+    st: { name: 'Cổ điển trung bình', short: 'Trung bình', classic: true, clues: 30, effort: 1, sym: true },
+    sk: { name: 'Cổ điển khó', short: 'Khó', classic: true, clues: 27, effort: 3000, hard: true, sym: true },
+    sc: { name: 'Cổ điển chuyên gia', short: 'Chuyên gia', classic: true, clues: 17, effort: 8000, hard: true },
   };
 
   /* Puzzles typed in from elsewhere: [sum, [cell indexes]] per cage, cell = row * 9 + col. */
@@ -221,8 +226,30 @@
     return { level: 'r', num, code: 'R-' + num, solution: Array.from(r.first), cages, givens: Array(81).fill(0) };
   }
 
+  /* Classic sudoku: clues are taken away while the solution stays unique; on symmetric levels each cell goes
+     together with its mirror image through the centre. Easy levels must stay solvable by singles alone; hard ones
+     keep going past their clue target until singles are no longer enough. */
+  function classic(level, num) {
+    const L = LEVELS[level], R = rng(hashStr('ks1:' + level + ':' + num));
+    const solves = (g, effort) => { const r = countSolutions([], g, 2, effort); return r.count === 1 && !r.aborted; };
+    let sol = null, g = null;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      sol = fullGrid(R); g = Int8Array.from(sol);
+      const groups = L.sym ? [...Array(41).keys()].map(i => (i === 40 ? [40] : [i, 80 - i])) : [...Array(81).keys()].map(i => [i]);
+      let clues = 81;
+      for (const grp of shuffle(groups, R)) {
+        if (clues - grp.length < L.clues && !(L.hard && solves(g, 1))) continue;
+        grp.forEach(x => (g[x] = 0));
+        if (solves(g, L.effort)) clues -= grp.length; else grp.forEach(x => (g[x] = sol[x]));
+      }
+      if (!L.hard || !solves(g, 1)) break;
+    }
+    return { level, num, code: level.toUpperCase() + '-' + num, solution: Array.from(sol), cages: [], givens: Array.from(g), classic: true };
+  }
+
   function generate(level, num) {
     if (level === 'r') return custom(num);
+    if (LEVELS[level] && LEVELS[level].classic) return classic(level, num);
     const L = LEVELS[level] || LEVELS.c;
     const R = rng(hashStr('ks1:' + level + ':' + num));
     const sol = fullGrid(R);

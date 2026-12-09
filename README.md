@@ -3,13 +3,15 @@
 Trò chơi Killer Sudoku bằng tiếng Việt, chạy hoàn toàn trên trình duyệt, không cần cài thêm thư viện.
 
 - 4 độ khó: Dễ, Trung bình, Khó, Chuyên gia. Đề được tạo ngẫu nhiên và luôn có đúng một lời giải.
+- **Hai kiểu chơi**: Killer (lồng nét đứt có tổng) và Cổ điển (sudoku thường, có số cho sẵn in đậm). Cổ điển Dễ và Trung bình giải được chỉ bằng loại trừ đơn giản (naked/hidden single); Khó và Chuyên gia cần kỹ thuật cao hơn.
+- **Chế độ ác quỷ** (mục "Cài đặt ván" hoặc bảng lệnh `Ctrl+P`): bàn tự quay 90° theo chiều kim đồng hồ sau mỗi 30 giây, 1 phút hoặc 2 phút chơi. 3 giây trước khi quay, viền bàn nháy đỏ, còn thanh trạng thái thì luôn đếm ngược. Chữ số vẫn đứng thẳng, tổng của lồng luôn nằm ở ô trên cùng bên trái của lồng, phím mũi tên đi theo hướng trên màn hình. Cài đặt dùng chung cho cả nhóm như số mạng, nhưng bàn của mỗi người quay theo đồng hồ của người đó. Giải xong hoặc làm lại đề thì bàn về hướng cũ.
 - Ghi chú (bút chì), hoàn tác, xoá, 3 gợi ý mỗi ván, bấm giờ, tạm dừng.
 - **Số đúng được khoá**: ô đã điền đúng (do mình, người giải chung hay gợi ý) thì không ai sửa, xoá hay hoàn tác được nữa, nên bấm nhầm vào ô đã đúng không bị mất mạng. Số nào đã đúng đủ 9 ô thì nút số đó mờ đi và không điền thêm được. Chỉ "Làm lại đề" mới xoá được các ô này.
 - **Số mạng** (mục "Cài đặt ván", bảng lệnh `Ctrl+P`, hoặc bấm biểu tượng tim ở thanh trạng thái): 1, 2, 3, 5, 10 hoặc không giới hạn, mặc định 3. Mỗi lần điền sai mất 1 mạng. Hết mạng thì chỉ xem và chat, cả nhóm giải tiếp. Khi mọi người đang online đều hết mạng thì ván thua và có nút "Làm lại đề". Cài đặt dùng chung cho cả nhóm cùng đề: ai đổi thì cả nhóm theo.
 - **Combo**: điền đúng ô mới liên tiếp, mỗi ô cách ô trước dưới 15 giây. Ô thứ k trong chuỗi được thưởng thêm k−1 điểm (tối đa +4 mỗi ô). Điền sai là mất combo. Thanh combo phía trên bàn phím số đếm ngược 15 giây, và điểm cộng hiện ngay trên ô vừa điền.
 - Khung "Tổ hợp của lồng" liệt kê các bộ số có thể điền vào lồng đang chọn.
 - Tiến độ được lưu trong trình duyệt theo từng mã đề (12 đề gần nhất), cùng với kỷ lục thời gian.
-- **Mã đề** (ví dụ `C-482193`, chữ cái đầu là độ khó D/T/K/C): cùng một mã thì luôn ra cùng một đề.
+- **Mã đề**: Killer dạng `C-482193` (chữ cái đầu là độ khó D/T/K/C), Cổ điển dạng `SD-123456` (S rồi đến độ khó). Cùng một mã thì luôn ra cùng một đề.
 - **Đề riêng** (mã `R-1`, `R-2`…): đề nhập tay, khai báo trong `CUSTOM` của `engine.js` dưới dạng `[tổng, [chỉ số ô]]`, với chỉ số ô = hàng × 9 + cột. Lời giải được tính tự động khi mở đề.
 
 ## Giải chung

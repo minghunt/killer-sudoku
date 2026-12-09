@@ -76,6 +76,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .row .ds{margin-left:auto;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .row .nm{flex:none;overflow:hidden;text-overflow:ellipsis;max-width:70%}
 .fi{width:16px;height:16px;flex:none}
+.grp{padding:6px 12px 2px 22px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .note{margin:4px 12px 6px 22px;color:var(--muted)}
 .pad1{padding:0 12px 0 22px}
 .combos{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
@@ -126,6 +127,13 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .g3{fill:none;stroke:var(--box);stroke-width:2}
 .cage{fill:none;stroke:var(--cage);stroke-width:1.2}
 .cage.on{stroke:var(--blue);stroke-width:2.2}
+/* devil mode: the board turns a quarter clockwise while digits, sums and notes stay upright; it flashes red just before */
+@keyframes warn{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--err) 60%,transparent)}}
+@keyframes turn{0%{transform:rotate(-90deg)}50%{transform:rotate(-45deg) scale(.7)}100%{transform:none}}
+@keyframes unturn{0%{transform:rotate(90deg)}50%{transform:rotate(45deg)}100%{transform:none}}
+.board.warn{animation:warn .9s ease-in-out infinite}
+.board.turn{animation:turn .8s ease-in-out}
+.board.turn .sum,.board.turn .in,.board.turn .veil{animation:unturn .8s ease-in-out}
 .veil{position:absolute;inset:0;z-index:8;display:flex;overflow:auto;padding:16px;background:color-mix(in srgb,var(--ed) 92%,transparent)}
 .veil[hidden]{display:none}
 .vc{max-width:420px;padding:20px 22px;background:var(--side);color:var(--sideink);border:1px solid var(--line);box-shadow:0 8px 24px rgb(0 0 0 / .3)}
@@ -218,11 +226,13 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .status{grid-area:b;display:flex;align-items:stretch;background:var(--blue);color:#fff;font-size:12px;white-space:nowrap;overflow:hidden}
 .status>*{display:inline-flex;align-items:center;gap:4px;padding:0 8px;border:0;background:none;color:inherit;font:inherit}
 .status button:hover{background:rgb(255 255 255 / .14)}
-.status .remote{background:#16825d}
+.status>*{flex:none}
+.status .remote{flex:0 1 auto;min-width:0;background:#16825d}
+.status .remote span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .status .remote.off{background:#68217a}
 .status .sp{flex:1;padding:0}
 .status [hidden]{display:none}
-.status .dead{background:#c72e0f}
+.status .dead,.status .devil.warn{background:#c72e0f}
 .status svg.i{width:14px;height:14px}
 .pal{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:44px 12px 0;background:rgb(0 0 0 / .18)}
 .pal[hidden]{display:none}
@@ -241,7 +251,7 @@ kbd{font:12px var(--mono);padding:0 4px;border:1px solid var(--line);border-radi
 .rules{margin:0;padding:0 12px 8px 40px}
 .rules li{margin:2px 0}
 @keyframes pop{from{transform:scale(.6);opacity:.2}}
-@media (prefers-reduced-motion:reduce){.v{animation:none}.toast{transition:none}.pop,.combo.hot b{animation:none}}
+@media (prefers-reduced-motion:reduce){.v{animation:none}.toast{transition:none}.pop,.combo.hot b{animation:none}.board.warn,.board.turn,.board.turn .sum,.board.turn .in,.board.turn .veil{animation:none}}
 @media (pointer:coarse){.row{min-height:40px}.pad button{height:54px}.tool{height:40px}.inp{height:36px;font-size:16px}.btn{min-height:36px}.sw{width:36px;height:36px}}
 @media (min-width:1200px){
 body.hide-side .app{grid-template-columns:48px 0 minmax(0,1fr) 292px}
@@ -268,7 +278,7 @@ body{overflow:auto}
 .side,.live{display:flex;flex-direction:column;border:0;border-top:1px solid var(--line);overflow:visible}
 .side .help{order:-1}
 .status{position:fixed;left:0;right:0;bottom:0;z-index:20}
-.status .wide{display:none}
+.status .wide,.status .devil .lbl{display:none}
 .toast{bottom:30px}
 }
 </style>
@@ -292,14 +302,17 @@ body{overflow:auto}
     <details class="sec" open><summary>Đề mới</summary><div class="body" id="levels"></div></details>
     <details class="sec" open><summary>Cài đặt ván</summary><div class="body pad1">
       <label class="set"><span>Số mạng mỗi người</span><select class="inp" id="livesSel"><option value="1">1 mạng</option><option value="2">2 mạng</option><option value="3">3 mạng</option><option value="5">5 mạng</option><option value="10">10 mạng</option><option value="0">Không giới hạn</option></select></label>
-      <p class="hint2">Áp dụng cho cả nhóm đang giải đề này. Điền sai mất 1 mạng, hết mạng thì chỉ xem và chat.</p>
+      <label class="set"><span>Chế độ ác quỷ</span><select class="inp" id="devilSel"><option value="0">Tắt</option><option value="30">Quay mỗi 30 giây</option><option value="60">Quay mỗi 1 phút</option><option value="120">Quay mỗi 2 phút</option></select></label>
+      <p class="hint2">Áp dụng cho cả nhóm đang giải đề này. Điền sai mất 1 mạng, hết mạng thì chỉ xem và chat. Chế độ ác quỷ quay bàn 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian.</p>
     </div></details>
     <details class="sec" open><summary>Đề riêng</summary><div class="body" id="mine"></div></details>
     <details class="sec" open><summary>Gần đây <span class="cnt" id="recentCnt"></span></summary><div class="body" id="recent"></div></details>
     <details class="sec help" open><summary>Tổ hợp của lồng</summary><div class="body pad1"><div id="helpTitle">Chưa chọn ô</div><div class="combos" id="combos"></div><p class="must" id="must"></p></div></details>
     <details class="sec"><summary>Cách chơi</summary><ul class="rules">
       <li>Mỗi hàng, cột, khối 3×3 có đủ số 1 đến 9.</li>
-      <li>Mỗi lồng nét đứt không lặp số và có tổng bằng số ở góc.</li>
+      <li>Killer: mỗi lồng nét đứt không lặp số và có tổng bằng số ở góc.</li>
+      <li>Cổ điển: không có lồng, chỉ có các số cho sẵn (in đậm).</li>
+      <li>Chế độ ác quỷ: bàn tự quay 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian; 3 giây trước khi quay, viền bàn nháy đỏ.</li>
       <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì ô thứ k được thưởng thêm k−1 điểm (tối đa +4). Điền sai là mất combo.</li>
       <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
       <li>Số sai bị gạch đỏ. Mỗi người có số mạng theo "Cài đặt ván" (mặc định 3): sai một lần mất một mạng, hết mạng thì chỉ xem và chat.</li>
@@ -352,6 +365,7 @@ body{overflow:auto}
     <button type="button" class="remote off" id="stRemote"><svg class="i" viewBox="0 0 16 16"><path d="M3 6h9l-3-3M13 10H4l3 3"/></svg><span id="stRemoteText">Giải chung</span></button>
     <button type="button" id="stCode" title="Sao chép mã đề"><svg class="i" viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 2.5-4 2.5-6.5 4.2"/></svg><span id="stCodeText">…</span></button>
     <button type="button" id="stLives" title="Mạng còn lại, bấm để đổi số mạng"><svg class="i" viewBox="0 0 16 16"><path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3c0 3.9-5.5 7.2-5.5 7.2z"/></svg><span id="stMis">3/3</span></button>
+    <button type="button" class="devil" id="stDevil" title="Chế độ ác quỷ: thời gian đến lần quay bàn tiếp theo. Bấm để đổi" hidden><svg class="i" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v3h-3"/></svg><span class="lbl">Quay sau </span><span id="stDevilText"></span></button>
     <span class="wide" title="Gợi ý đã dùng"><svg class="i" viewBox="0 0 16 16"><path d="M10 10.5c.1-.7.5-1.2 1-1.7A4 4 0 1 0 5 8.8c.5.5.9 1 1 1.7"/><path d="M6 12.5h4"/></svg><span id="stHint">0/3</span></span>
     <button type="button" class="wide" id="stRank" title="Bảng xếp hạng" hidden><svg class="i" viewBox="0 0 16 16"><path d="M5 2.5h6v3.5a3 3 0 0 1-6 0z"/><path d="M5 3.5H2.5a2.5 2.5 0 0 0 2.6 2.9M11 3.5h2.5a2.5 2.5 0 0 1-2.6 2.9M8 9v3M5.5 13.5h5"/></svg><span id="stRankText"></span></button>
     <span class="sp"></span>
@@ -374,7 +388,10 @@ const KS = window.KS;
 const ROW = KS.ROW, COL = KS.COL, BOX = KS.BOX, LV = KS.LEVELS;
 const COLORS = ['#e8590c', '#0ca678', '#d6a100', '#9c6ade', '#e64980', '#228be6', '#5c940d', '#c2255c'];
 const LVCOL = { d: '#89d185', t: '#75beff', k: '#e2c08d', c: '#f48771', r: '#c586c0' };
-const LVDESC = { d: '37 lồng · có gợi ý', t: '33 lồng', k: '29 lồng', c: '25 lồng' };
+const LVDESC = { d: '37 lồng · có gợi ý', t: '33 lồng', k: '29 lồng', c: '25 lồng', sd: '~38 số cho sẵn', st: '~30 số cho sẵn', sk: '~28 số cho sẵn', sc: '~25 số cho sẵn' };
+// codes look like C-482193 (killer), SD-123456 (classic, S + level letter) or R-1 (typed-in puzzle)
+const levelOf = code => code.split('-')[0].toLowerCase();
+const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
@@ -405,27 +422,32 @@ try { uid = sessionStorage.getItem('ks-uid') || ''; } catch (e) {}
 if (!/^[a-z0-9]{6,16}$/.test(uid)) { uid = (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).slice(0, 12); try { sessionStorage.setItem('ks-uid', uid); } catch (e) {} }
 
 let P = null, S = null, hotGame = null, generating = '', loadTok = 0, noteMode = false, actSeq = 0;
-let cageOf = new Int16Array(81), heads = new Map(), segs = [], cagePaths = [];
+let cageOf = new Int16Array(81), heads = new Map(), segs = [], cagePaths = [], shownRot = -1;
+const cageCells = i => (cageOf[i] >= 0 ? P.cages[cageOf[i]].cells : []);
+// where cell i is drawn once the board has turned r quarter turns clockwise (devil mode)
+const slotOf = (i, r) => { let row = ROW[i], col = COL[i]; for (let k = 0; k < r; k++) [row, col] = [col, 8 - row]; return row * 9 + col; };
 let worker = null, reqId = 0;
 const pend = new Map();
 let net = { mode: 'wait', ok: false, why: '' }, room = null, clients = [], pubT = 0;
 let peerMap = new Map(), inRoom = new Map(), lastAct = new Map();
 let chat = [], lastMid = 0, seenMsg = new Map();
 const logs = [];
-const boardEl = $('#board'), svg = $('#cages'), veil = $('#veil'), cells = [];
+// slots: the 81 cell elements in screen order; cells[i]: the element that shows cell i (they differ once the board turns)
+const boardEl = $('#board'), svg = $('#cages'), veil = $('#veil'), slots = [], cells = [];
 
 for (let i = 0; i < 81; i++) {
   const d = document.createElement('div');
   d.className = 'cell'; d.dataset.i = i;
   d.innerHTML = '<span class="sum"></span><div class="in"></div><em class="pm"></em>';
-  $('#cells').appendChild(d); cells.push(d);
+  $('#cells').appendChild(d); slots.push(d); cells.push(d);
 }
 $('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button type="button" data-d="${d}" aria-label="Số ${d}"><b>${d}</b><small></small></button>`).join('');
 const padBtns = [...$('#pad').children];
-$('#levels').innerHTML = ['d', 't', 'k', 'c'].map(l => `<button type="button" class="row" data-l="${l}">${icon(LVCOL[l])}<span class="nm">${LV[l].name}</span><span class="ds">${LVDESC[l]}</span></button>`).join('');
+const lvRow = l => `<button type="button" class="row" data-l="${l}">${icon(lvCol(l))}<span class="nm">${LV[l].short || LV[l].name}</span><span class="ds">${LVDESC[l]}</span></button>`;
+$('#levels').innerHTML = `<div class="grp">Killer</div>${['d', 't', 'k', 'c'].map(lvRow).join('')}<div class="grp">Cổ điển</div>${['sd', 'st', 'sk', 'sc'].map(lvRow).join('')}`;
 
 function parseCode(s) {
-  const m = /^#?\s*([dtkcr])\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
+  const m = /^#?\s*(s?[dtkc]|r)\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
   if (!m) return null;
   const l = m[1].toLowerCase(), n = parseInt(m[2], 10);
   if (l === 'r') return KS.CUSTOM[n] ? 'R-' + n : null;
@@ -446,6 +468,12 @@ const myCombo = () => (S && S.cb.n && Date.now() - S.cb.at < COMBO_MS ? S.cb.n :
 const noCombo = () => ({ n: 0, at: 0, best: 0, bonus: 0 });
 const milestone = n => n === 3 || n === 5 || (n >= 10 && n % 5 === 0);
 let cbT = 0, liveCombo = new Map();
+/* devil mode: the board turns 90° clockwise every n seconds of play (0 = off); shared like lives, but each player's
+   board turns on their own game clock */
+const DEVIL_OPTS = [0, 30, 60, 120];
+const prefDevil = () => { const x = store.get('ks-devil'); return DEVIL_OPTS.includes(x) ? x : 0; };
+const durText = n => (n < 60 ? n + ' giây' : n / 60 + ' phút');
+const devilText = n => (n ? `bàn quay 90° mỗi ${durText(n)}` : 'tắt');
 const randomCode = l => (l === 'r' ? 'C' : l.toUpperCase()) + '-' + (100000 + Math.floor(Math.random() * 900000));
 
 /* ---------- puzzle generation (Web Worker when possible) ---------- */
@@ -469,7 +497,7 @@ function genAsync(level, num) {
 
 /* ---------- state, saving ---------- */
 function freshState() {
-  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo() };
+  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0 };
 }
 function cleanSc(o) {
   const out = {};
@@ -500,11 +528,17 @@ function restore(g) {
   st.cb = { n: clampInt(cb.n, 0, 81), at: Number.isFinite(cb.at) ? cb.at : 0, best: clampInt(cb.best, 0, 81), bonus: clampInt(cb.bonus, 0, 400) };
   const L = g.lv;
   st.lv = L && LIVES_OPTS.includes(L.n) && Number.isInteger(L.v) && L.v >= 0 && Number.isFinite(L.t) ? { n: L.n, v: L.v, t: L.t } : { n: prefLives(), v: 0, t: +g.at || Date.now() };
+  // games saved before devil mode existed keep it off
+  const D = g.dv;
+  st.dv = D && DEVIL_OPTS.includes(D.n) && Number.isInteger(D.v) && D.v >= 0 && Number.isFinite(D.t) ? { n: D.n, v: D.v, t: D.t } : { n: 0, v: 0, t: +g.at || Date.now() };
+  st.rot = st.dv.n ? clampInt(g.rot, 0, 3) : 0;
+  st.rotAt = Math.min(st.t, clampInt(g.rotAt, 0, st.t));
   st.done = st.val.every((v, i) => v === P.solution[i]);
+  if (st.done) st.rot = 0;
   return st;
 }
 function snap() {
-  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, at: Date.now() } : null;
+  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, dv: S.dv, rot: S.rot, rotAt: S.rotAt, at: Date.now() } : null;
 }
 function save() {
   const g = snap(); if (!g) return;
@@ -521,27 +555,26 @@ function setHash(code) {
 async function loadCode(code) {
   const tok = ++loadTok;
   if (S) save();
-  generating = code[0].toLowerCase();
+  generating = levelOf(code);
   render();
-  const p = await genAsync(generating, parseInt(code.slice(2), 10));
+  const p = await genAsync(generating, parseInt(code.split('-')[1], 10));
   if (tok !== loadTok) return;
   if (!p) { generating = ''; toast('Không tìm thấy đề ' + code); return P ? render() : loadCode(randomCode('c')); }
   P = p; generating = '';
-  cageOf = new Int16Array(81);
+  cageOf = new Int16Array(81).fill(-1);
   P.cages.forEach((c, ci) => c.cells.forEach(i => (cageOf[i] = ci)));
-  heads = new Map(P.cages.map(c => [c.cells[0], c.sum]));
-  cells.forEach((c, i) => { c.firstChild.textContent = heads.has(i) ? heads.get(i) : ''; c._h = null; });
-  segs = computeSegs();
+  boardEl.setAttribute('aria-label', `Bàn ${P.classic ? 'Sudoku cổ điển' : 'Killer Sudoku'} 9 × 9. Phím mũi tên để di chuyển, phím 1 đến 9 để điền.`);
   const saves = store.get('ks-saves-v1') || {};
   S = restore(hotGame && hotGame.code === P.code ? hotGame : saves[P.code]) || freshState();
   hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map();
   setHash(P.code); save();
   log(`Mở đề ${P.code} (${LV[P.level].name})`);
-  drawSvg(); syncPeers(); armCombo(); publish(true);
+  placeCells(false); syncPeers(); armCombo(); publish(true);
 }
 
 /* ---------- board drawing ---------- */
-function computeSegs() {
+// cage outlines as the board is shown after rot quarter turns
+function computeSegs(rot) {
   const p = 0.1, f = (b, s, a, d) => (a ? (d ? b + s * p : b) : b - s * p);
   const join = L => {
     L.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -549,11 +582,13 @@ function computeSegs() {
     for (const s of L) { const q = out[out.length - 1]; if (q && Math.abs(q[0] - s[0]) < 1e-9 && s[1] <= q[2] + 1e-9) q[2] = Math.max(q[2], s[2]); else out.push(s.slice()); }
     return out;
   };
+  const shown = new Int16Array(81).fill(-1);
+  for (let i = 0; i < 81; i++) shown[slotOf(i, rot)] = cageOf[i];
   return P.cages.map((cg, ci) => {
-    const In = (r, c) => r >= 0 && r < 9 && c >= 0 && c < 9 && cageOf[r * 9 + c] === ci;
+    const In = (r, c) => r >= 0 && r < 9 && c >= 0 && c < 9 && shown[r * 9 + c] === ci;
     const H = [], V = [];
     for (const i of cg.cells) {
-      const r = ROW[i], c = COL[i];
+      const s = slotOf(i, rot), r = (s / 9) | 0, c = s % 9;
       if (!In(r - 1, c)) H.push([r + p, f(c, -1, In(r, c - 1), In(r - 1, c - 1)), f(c + 1, 1, In(r, c + 1), In(r - 1, c + 1))]);
       if (!In(r + 1, c)) H.push([r + 1 - p, f(c, -1, In(r, c - 1), In(r + 1, c - 1)), f(c + 1, 1, In(r, c + 1), In(r + 1, c + 1))]);
       if (!In(r, c - 1)) V.push([c + p, f(r, -1, In(r - 1, c), In(r - 1, c - 1)), f(r + 1, 1, In(r + 1, c), In(r + 1, c - 1))]);
@@ -579,6 +614,19 @@ function drawSvg() {
   svg.innerHTML = `<path class="g1" d="${g1}"/><path class="g3" d="${g3}"/>${paths}`;
   cagePaths = [...svg.querySelectorAll('.cage')];
   markCage();
+}
+// put every cell where the current turn of the board shows it; animate = play the quarter turn
+function placeCells(animate) {
+  const r = S ? S.rot : 0;
+  for (let i = 0; i < 81; i++) { const d = slots[slotOf(i, r)]; d.dataset.i = i; d._h = null; cells[i] = d; }
+  // a cage's sum sits in its top-left cell as the board is shown now
+  heads = new Map();
+  for (const cg of P.cages) { let h = cg.cells[0]; for (const i of cg.cells) if (slotOf(i, r) < slotOf(h, r)) h = i; heads.set(h, cg.sum); }
+  cells.forEach((c, i) => { c.firstChild.textContent = heads.has(i) ? heads.get(i) : ''; });
+  segs = computeSegs(r); shownRot = r;
+  drawSvg();
+  boardEl.classList.remove('turn', 'warn');
+  if (animate) { void boardEl.offsetWidth; boardEl.classList.add('turn'); }
 }
 function markCage() { const sc = S && S.sel >= 0 ? cageOf[S.sel] : -1; cagePaths.forEach((p, ci) => p.classList.toggle('on', ci === sc)); }
 function fit() {
@@ -607,13 +655,14 @@ function cellHTML(i) {
 function render() {
   renderVeil();
   if (!P || !S) return;
+  if (shownRot !== S.rot) placeCells(false);
   const sel = S.sel, sv = sel >= 0 ? S.val[sel] : 0;
   const marks = new Map();
   for (const [, x] of mates()) { const s = x.p.s; if (Number.isInteger(s) && s >= 0 && s < 81 && !marks.has(s)) marks.set(s, x.p); }
   const clash = new Set();
   for (let i = 0; i < 81; i++) {
     const v = S.val[i]; if (!v) continue;
-    if (KS.PEERS[i].some(j => S.val[j] === v) || P.cages[cageOf[i]].cells.some(j => j !== i && S.val[j] === v)) clash.add(i);
+    if (KS.PEERS[i].some(j => S.val[j] === v) || cageCells(i).some(j => j !== i && S.val[j] === v)) clash.add(i);
   }
   for (let i = 0; i < 81; i++) {
     const c = cells[i], v = S.val[i], g = P.givens[i] > 0, pm = marks.get(i);
@@ -625,7 +674,7 @@ function render() {
     if (v && !g && v !== P.solution[i]) k += ' err';
     if (clash.has(i)) k += ' clash';
     if (heads.has(i)) k += ' head';
-    if (pm) k += ' peer' + (ROW[i] === 0 ? ' fb' : '');
+    if (pm) k += ' peer' + (slotOf(i, shownRot) < 9 ? ' fb' : '');
     if (c.className !== k) c.className = k;
     if (pm) { c.style.setProperty('--pc', COLORS[colorOf(pm)]); c.lastChild.textContent = nameOf(pm); }
     const h = cellHTML(i);
@@ -640,18 +689,21 @@ function render() {
   $('#hintLeft').textContent = HINTS - S.hints;
   $('#hintBtn').disabled = S.hints >= HINTS;
   const lvSlug = norm(LV[P.level].name).replace(/\s+/g, '-');
-  $('#tabIcon').outerHTML = icon(LVCOL[P.level]).replace('<svg class="fi"', '<svg class="fi" id="tabIcon"');
+  $('#tabIcon').outerHTML = icon(lvCol(P.level)).replace('<svg class="fi"', '<svg class="fi" id="tabIcon"');
   $('#tabName').textContent = P.code + '.sudoku';
-  const cg = sel >= 0 ? P.cages[cageOf[sel]] : null;
+  const cg = sel >= 0 && cageOf[sel] >= 0 ? P.cages[cageOf[sel]] : null;
   const cr = $('#crumbs');
   cr.replaceChildren(el('span', '', 'killer-sudoku'), el('span', '', '›'), el('span', '', lvSlug), el('span', '', '›'), el('b', '', P.code + '.sudoku'));
-  if (cg) cr.append(el('span', '', '›'), el('span', '', `${cellName(sel)} · lồng ${cg.sum} (${cg.cells.length} ô)`));
+  if (sel >= 0) cr.append(el('span', '', '›'), el('span', '', cg ? `${cellName(sel)} · lồng ${cg.sum} (${cg.cells.length} ô)` : cellName(sel)));
+  document.querySelector('.sec.help').hidden = !!P.classic;
   $('#cmdText').textContent = `killer-sudoku — ${P.code}`;
   $('#stCodeText').textContent = P.code;
   const lvN = S.lv.n, left = lvN ? Math.max(0, lvN - S.mis) : 0;
   $('#stMis').textContent = lvN ? (left ? `${left}/${lvN}` : 'Hết mạng') : '∞';
   $('#stLives').classList.toggle('dead', !!lvN && !left);
   if (document.activeElement !== $('#livesSel')) $('#livesSel').value = String(lvN);
+  if (document.activeElement !== $('#devilSel')) $('#devilSel').value = String(S.dv.n);
+  renderDevil();
   $('#ctrls').classList.toggle('dead', iOut());
   $('#stHint').textContent = `${S.hints}/${HINTS}`;
   $('#stPos').textContent = sel >= 0 ? `H ${ROW[sel] + 1}, C ${COL[sel] + 1}` : '';
@@ -694,7 +746,8 @@ function rankHTML(rows) {
 function pop(i, text, cls, color) {
   const C = boardEl.clientWidth / 9; if (!C) return;
   const d = el('div', 'pop' + (cls ? ' ' + cls : ''), text);
-  d.style.left = (COL[i] + 0.5) * C + 'px'; d.style.top = (ROW[i] + 0.6) * C + 'px';
+  const s = slotOf(i, shownRot);
+  d.style.left = (s % 9 + 0.5) * C + 'px'; d.style.top = (((s / 9) | 0) + 0.6) * C + 'px';
   if (color) d.style.color = color;
   boardEl.append(d);
   const kill = () => d.remove(); d.addEventListener('animationend', kill); setTimeout(kill, 1600);
@@ -710,7 +763,8 @@ function renderCombo() {
 }
 function renderHelper() {
   const i = S.sel, box = $('#combos');
-  if (i < 0) { $('#helpTitle').textContent = 'Chưa chọn ô'; box.innerHTML = ''; $('#must').textContent = ''; return; }
+  if (P.classic) return;
+  if (i < 0 || cageOf[i] < 0) { $('#helpTitle').textContent = 'Chưa chọn ô'; box.innerHTML = ''; $('#must').textContent = ''; return; }
   const cg = P.cages[cageOf[i]], k = cg.cells.length;
   let placed = 0;
   cg.cells.forEach(j => { if (S.val[j]) placed |= 1 << (S.val[j] - 1); });
@@ -744,7 +798,7 @@ function renderSide() {
   rc.replaceChildren(...list.map(g => {
     const cur = g.code === P.code, n = cur ? S.val.filter(Boolean).length : (g.val || []).filter(Boolean).length;
     const b = el('button', 'row' + (cur ? ' on' : '')); b.type = 'button'; b.dataset.code = g.code;
-    b.insertAdjacentHTML('beforeend', icon(LVCOL[g.code[0].toLowerCase()]));
+    b.insertAdjacentHTML('beforeend', icon(lvCol(levelOf(g.code))));
     b.append(el('span', 'nm', g.code + '.sudoku'), el('span', 'ds', (cur ? S.done : g.done) ? 'đã giải xong' : `${n}/81 ô`));
     return b;
   }));
@@ -776,7 +830,7 @@ function renderLive() {
     aw._k = ak;
     aw.replaceChildren(...away.map(x => {
       const row = el('div', 'pp'), av = el('span', 'av', x.n.charAt(0).toUpperCase()); av.style.background = COLORS[x.c];
-      const tx = el('span', 'nm', x.n); tx.append(el('span', 'sub', `${x.code} · ${LV[x.code[0].toLowerCase()].name}`));
+      const tx = el('span', 'nm', x.n); tx.append(el('span', 'sub', `${x.code} · ${LV[levelOf(x.code)].name}`));
       const b = el('button', 'btn', 'Vào cùng'); b.type = 'button'; b.dataset.code = x.code; b.style.marginLeft = 'auto';
       row.append(av, tx, b); return row;
     }));
@@ -856,7 +910,7 @@ function renderBar() {
     if (best) {
       const [c, ns] = best;
       key = 'join:' + c;
-      text = `${ns[0]}${ns.length > 1 ? ` và ${ns.length - 1} người nữa` : ''} đang giải đề ${c} (${LV[c[0].toLowerCase()].name}).`;
+      text = `${ns[0]}${ns.length > 1 ? ` và ${ns.length - 1} người nữa` : ''} đang giải đề ${c} (${LV[levelOf(c)].name}).`;
       act = { t: 'Vào giải cùng', code: c };
     }
   }
@@ -902,14 +956,14 @@ const placed = d => S.val.reduce((n, v, i) => n + (v === d && isLocked(i) ? 1 : 
 function bump(i, v) { S.clock = Math.max(S.clock, ...S.ver) + 1; S.val[i] = v; S.ver[i] = S.clock; }
 function clearNotes(i, d, keep) {
   const b = 1 << (d - 1);
-  for (const j of KS.PEERS[i].concat(P.cages[cageOf[i]].cells)) if (j !== i && (S.notes[j] & b)) { if (keep) keep.push([j, S.notes[j]]); S.notes[j] &= ~b; }
+  for (const j of KS.PEERS[i].concat(cageCells(i))) if (j !== i && (S.notes[j] & b)) { if (keep) keep.push([j, S.notes[j]]); S.notes[j] &= ~b; }
 }
 // a restart starts a new round: clean board, scores and chat history stay, the ranking starts again
-function newRound() { Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo() }); }
+function newRound() { Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), rot: 0, rotAt: 0 }); }
 function checkWin() {
   const full = S.val.every((v, i) => v === P.solution[i]);
   if (full && !S.done) {
-    S.done = true; S.paused = false;
+    S.done = true; S.paused = false; S.rot = 0; S.rotAt = S.t;
     const best = store.get('ks-best-v1') || {}, k = recKey();
     if (best[k] == null || S.t < best[k]) { best[k] = S.t; S.rec = true; store.set('ks-best-v1', best); }
     log(`Đã giải xong ${P.code} sau ${fmt(S.t)}`, 'var(--ok)');
@@ -941,6 +995,35 @@ function setLives(n) {
   log(`Bạn đặt số mạng mỗi người: ${livesText(n)}`);
   toast(`Số mạng mỗi người: ${livesText(n)}`);
   after();
+}
+// a new devil setting (mine or a mate's): a new interval counts from now, and turning it off puts the board back
+function applyDevil(dv) {
+  const was = S.dv.n;
+  S.dv = dv;
+  if (dv.n !== was) { S.rotAt = S.t; if (!dv.n) S.rot = 0; }
+}
+function setDevil(n) {
+  if (!P || !S || !DEVIL_OPTS.includes(n)) return;
+  store.set('ks-devil', n);
+  if (n === S.dv.n) return;
+  applyDevil({ n, v: S.dv.v + 1, t: Date.now() });
+  log(n ? `Bạn bật chế độ ác quỷ: ${devilText(n)}` : 'Bạn tắt chế độ ác quỷ', n ? 'var(--err)' : undefined);
+  toast(n ? `Chế độ ác quỷ: ${devilText(n)}` : 'Đã tắt chế độ ác quỷ');
+  after();
+}
+// once per second of play
+function devilTick() {
+  if (S.dv.n && S.t - S.rotAt >= S.dv.n) { S.rot = (S.rot + 1) % 4; S.rotAt = S.t; placeCells(true); save(); render(); }
+  else renderDevil();
+}
+function renderDevil() {
+  const n = P && S ? S.dv.n : 0, b = $('#stDevil');
+  b.hidden = !n;
+  const live = !!n && !S.done && !S.paused && !generating && !teamOut(), left = n ? Math.max(0, n - (S.t - S.rotAt)) : 0;
+  if (n) { b.querySelector('.lbl').hidden = !live; $('#stDevilText').textContent = live ? fmt(left) : 'Ác quỷ'; }
+  const warn = live && left <= 3;
+  b.classList.toggle('warn', warn);
+  boardEl.classList.toggle('warn', warn && !boardEl.classList.contains('turn'));
 }
 function enter(d, asNote) {
   if (!canAct()) return;
@@ -1067,6 +1150,15 @@ function syncPeers() {
         S.lv = { n: L[0], v: L[1], t: L[2] }; ch = true;
       }
     }
+    // devil mode setting: same rule as lives
+    const D = p.D;
+    if (Array.isArray(D) && DEVIL_OPTS.includes(D[0]) && Number.isInteger(D[1]) && D[1] >= 0 && D[1] <= 1e9 && Number.isFinite(D[2])) {
+      const c = S.dv;
+      if (D[1] > c.v || (D[1] === c.v && (D[2] < c.t || (D[2] === c.t && D[0] > c.n)))) {
+        if (D[0] !== c.n) log(D[0] ? `Chế độ ác quỷ: ${devilText(D[0])} (theo ${nm})` : `${nm} tắt chế độ ác quỷ`, col);
+        applyDevil({ n: D[0], v: D[1], t: D[2] }); ch = true;
+      }
+    }
     // each player reports their own score; keep the last known one, also after they leave
     if (typeof p.u === 'string' && /^[a-z0-9]{6,16}$/.test(p.u) && p.u !== uid && Number.isInteger(p.ok) && Number.isInteger(p.bad)) {
       const e = [nm, colorOf(p), Math.min(81, Math.max(0, p.ok)), Math.min(9999, Math.max(0, p.bad)), Date.now(), clampInt(cbA[2], 0, 400), clampInt(cbA[1], 0, 81)], o = S.sc[p.u];
@@ -1101,7 +1193,7 @@ function syncPeers() {
   render();
 }
 function presenceObj() {
-  const p = { n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], m: chat.length ? chat.slice() : null };
+  const p = { n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
   // the Claude room caps each person's state at 4 KiB: drop the oldest chat lines first
   while (p.m && new TextEncoder().encode(JSON.stringify(p)).length > 3800) p.m = p.m.length > 1 ? p.m.slice(1) : null;
   return p;
@@ -1220,9 +1312,10 @@ let palItems = [], palAt = 0;
 function commands(q) {
   const code = parseCode(q), list = [];
   if (code) list.push({ t: `Mở đề ${code}`, run: () => loadCode(code) });
-  ['d', 't', 'k', 'c'].forEach(l => list.push({ t: `Đề mới: ${LV[l].name}`, run: () => loadCode(randomCode(l)) }));
+  ['d', 't', 'k', 'c', 'sd', 'st', 'sk', 'sc'].forEach(l => list.push({ t: `Đề mới: ${LV[l].classic ? 'Cổ điển' : 'Killer'} · ${LV[l].short || LV[l].name}`, run: () => loadCode(randomCode(l)) }));
   Object.keys(KS.CUSTOM).forEach(n => list.push({ t: `Mở đề riêng R-${n}`, run: () => loadCode('R-' + n) }));
   LIVES_OPTS.forEach(n => list.push({ t: `Số mạng mỗi người: ${n || 'không giới hạn'}${S && S.lv.n === n ? ' (đang dùng)' : ''}`, run: () => setLives(n) }));
+  DEVIL_OPTS.forEach(n => list.push({ t: `Chế độ ác quỷ: ${n ? 'quay bàn mỗi ' + durText(n) : 'tắt'}${S && S.dv.n === n ? ' (đang dùng)' : ''}`, run: () => setDevil(n) }));
   list.push({ t: 'Sao chép liên kết mời', run: copyLink }, { t: 'Sao chép mã đề', run: copyCode }, { t: 'Mở bảng giải chung', run: openLive },
     { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
     { t: S && S.paused ? 'Tiếp tục' : 'Tạm dừng', run: togglePause }, { t: 'Làm lại đề này', run: restart });
@@ -1260,6 +1353,9 @@ veil.addEventListener('click', e => {
 $('#copyLink').onclick = copyLink; $('#copyCode').onclick = copyCode; $('#stRank').onclick = openLive;
 $('#livesSel').addEventListener('change', e => setLives(+e.target.value));
 $('#stLives').onclick = () => { openPal(); $('#palIn').value = 'Số mạng'; renderPal(); };
+$('#devilSel').addEventListener('change', e => setDevil(+e.target.value));
+$('#stDevil').onclick = () => { openPal(); $('#palIn').value = 'ác quỷ'; renderPal(); };
+boardEl.addEventListener('animationend', e => { if (e.target === boardEl && e.animationName === 'turn') boardEl.classList.remove('turn'); });
 $('#chatForm').addEventListener('submit', e => {
   e.preventDefault();
   const t = clean($('#chatIn').value, 140);
@@ -1321,8 +1417,9 @@ document.addEventListener('keydown', e => {
   const mv = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (mv) {
     e.preventDefault();
-    const i = S.sel < 0 ? 40 : S.sel, r = ROW[i], c = COL[i];
-    return select(mv === -9 ? ((r + 8) % 9) * 9 + c : mv === 9 ? ((r + 1) % 9) * 9 + c : mv === -1 ? r * 9 + (c + 8) % 9 : r * 9 + (c + 1) % 9);
+    // arrows move on screen, also when the board has turned
+    const s = slotOf(S.sel < 0 ? 40 : S.sel, Math.max(0, shownRot)), r = (s / 9) | 0, c = s % 9;
+    return select(+slots[mv === -9 ? ((r + 8) % 9) * 9 + c : mv === 9 ? ((r + 1) % 9) * 9 + c : mv === -1 ? r * 9 + (c + 8) % 9 : r * 9 + (c + 1) % 9].dataset.i);
   }
   if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); return erase(); }
   if (e.key === 'n' || e.key === 'N') toggleNote();
@@ -1333,6 +1430,7 @@ addEventListener('resize', () => { updateAct(); fit(); });
 setInterval(() => {
   if (!ready() || teamOut() || document.visibilityState !== 'visible') return;
   S.t++; $('#time').textContent = fmt(S.t);
+  devilTick();
   if (S.t % 10 === 0) save();
 }, 1000);
 const roBoard = new ResizeObserver(() => drawSvg());
