@@ -1,0 +1,63 @@
+# Killer Sudoku Cùng Giải
+
+Trò chơi Killer Sudoku bằng tiếng Việt, chạy hoàn toàn trên trình duyệt, không cần cài thêm thư viện.
+
+- 4 độ khó: Dễ, Trung bình, Khó, Chuyên gia. Đề được tạo ngẫu nhiên và luôn có đúng một lời giải.
+- Ghi chú (bút chì), hoàn tác, xoá, 3 gợi ý mỗi ván, bấm giờ, tạm dừng.
+- **Số đúng được khoá**: ô đã điền đúng (do mình, người giải chung hay gợi ý) thì không ai sửa, xoá hay hoàn tác được nữa, nên bấm nhầm vào ô đã đúng không bị mất mạng. Số nào đã đúng đủ 9 ô thì nút số đó mờ đi và không điền thêm được. Chỉ "Làm lại đề" mới xoá được các ô này.
+- **Số mạng** (mục "Cài đặt ván", bảng lệnh `Ctrl+P`, hoặc bấm biểu tượng tim ở thanh trạng thái): 1, 2, 3, 5, 10 hoặc không giới hạn, mặc định 3. Mỗi lần điền sai mất 1 mạng. Hết mạng thì chỉ xem và chat, cả nhóm giải tiếp. Khi mọi người đang online đều hết mạng thì ván thua và có nút "Làm lại đề". Cài đặt dùng chung cho cả nhóm cùng đề: ai đổi thì cả nhóm theo.
+- **Combo**: điền đúng ô mới liên tiếp, mỗi ô cách ô trước dưới 15 giây. Ô thứ k trong chuỗi được thưởng thêm k−1 điểm (tối đa +4 mỗi ô). Điền sai là mất combo. Thanh combo phía trên bàn phím số đếm ngược 15 giây, và điểm cộng hiện ngay trên ô vừa điền.
+- Khung "Tổ hợp của lồng" liệt kê các bộ số có thể điền vào lồng đang chọn.
+- Tiến độ được lưu trong trình duyệt theo từng mã đề (12 đề gần nhất), cùng với kỷ lục thời gian.
+- **Mã đề** (ví dụ `C-482193`, chữ cái đầu là độ khó D/T/K/C): cùng một mã thì luôn ra cùng một đề.
+- **Đề riêng** (mã `R-1`, `R-2`…): đề nhập tay, khai báo trong `CUSTOM` của `engine.js` dưới dạng `[tổng, [chỉ số ô]]`, với chỉ số ô = hàng × 9 + cột. Lời giải được tính tự động khi mở đề.
+
+## Giải chung
+
+Ai mở **cùng mã đề** sẽ dùng chung một bàn theo thời gian thực: số ai điền cũng hiện ngay cho cả nhóm, mỗi người có con trỏ màu kèm tên, và khung "Nhật ký" ghi lại ai điền gì vào ô nào. Khi có người đang giải đề khác, phía trên bàn cờ hiện thông báo kèm nút "Vào giải cùng" (danh sách đầy đủ ở mục "Đang giải đề khác").
+
+- **Trên claude.ai**: dùng phòng chung của Claude. Chỉ người cùng tổ chức với chủ trang, hoặc được mời qua nút Share và đã đăng nhập, mới vào được. Người mở bằng liên kết công khai (chưa đăng nhập, hoặc không được mời) chỉ chơi một mình, và claude.ai chặn mọi kết nối ra ngoài nên trang không thể tự nối qua đường khác. Trang báo rõ việc này ngay trên bàn cờ.
+- **Bản deploy riêng (host tĩnh)**: dùng MQTT qua WebSocket tới hai broker công khai (`broker.emqx.io`, `broker.hivemq.com`). Ai có liên kết cũng giải chung được, không cần đăng nhập. Lưu ý: tên hiển thị và bàn cờ đi qua broker công khai, nên đừng dùng thông tin nhạy cảm làm tên. Muốn đổi broker thì sửa `BROKERS` trong `index.html`.
+
+**Bảng xếp hạng** (panel "Giải chung", cập nhật ngay khi có người điền): mỗi ô mới điền đúng được 1 điểm, mỗi lần điền sai bị trừ 1 điểm, cộng thêm điểm thưởng combo; ô điền bằng gợi ý không tính. Bảng ghi rõ ai đúng nhiều nhất, ai sai nhiều nhất, ai có combo cao nhất, và ai đang trong combo. Người đã rời vẫn được giữ trong bảng. Khi giải xong, cả nhóm thấy **bảng tổng kết** (hạng, số đúng, số sai, điểm), và kết quả cũng được ghi vào Nhật ký. "Làm lại đề" xoá bàn và tính lại bảng xếp hạng từ đầu cho cả nhóm.
+
+**Chat**: ô nhắn tin nằm dưới Nhật ký, chỉ người đang giải cùng đề thấy. Tin nhắn đi cùng trạng thái của từng người (3 tin gần nhất), nên trên claude.ai người chỉ có quyền xem vẫn chat được, và ai vào trong vòng 30 phút vẫn đọc được các tin gần đây.
+
+Bàn chung được ghép theo từng ô: thay đổi mới hơn thắng (đồng hồ Lamport), nên ai vào sau sẽ nhận được bàn hiện tại từ những người đang chơi.
+
+## Chạy trên máy
+
+Trong thư mục dự án:
+
+```bash
+python3 -m http.server 4173
+```
+
+Mở `http://localhost:4173`.
+
+## Deploy
+
+Đây là trang tĩnh. Mỗi lần push lên nhánh `main`, workflow `.github/workflows/deploy.yml` tự đưa `index.html`, `engine.js` và `solver/` lên GitHub Pages; khoảng một phút sau trang mới đã chạy. Tiến độ xem ở tab Actions của repo.
+
+Cài đặt lần đầu (chỉ làm một lần):
+
+1. Tạo repo trống trên GitHub, để Public (GitHub Pages miễn phí chỉ chạy với repo public).
+2. Trong repo: Settings → Pages → Build and deployment → Source, chọn **GitHub Actions**.
+3. Đẩy code lên:
+
+   ```bash
+   git remote add origin git@github.com:<tài-khoản>/<repo>.git
+   git push -u origin main
+   ```
+
+Trang chạy ở `https://<tài-khoản>.github.io/<repo>/`. Điền địa chỉ này vào hằng `MIRROR` trong `index.html` rồi đăng lại bản claude.ai: liên kết mời sẽ trỏ về bản này, và người mở trang trên claude.ai thấy nút "Mở bản giải chung".
+
+Không dùng GitHub thì deploy tay: chép `index.html` và `engine.js` vào thư mục `deploy/` (git bỏ qua thư mục này) rồi kéo nó vào https://app.netlify.com/drop.
+
+## Cấu trúc
+
+- `index.html`: giao diện kiểu trình soạn code (explorer, tab, thanh trạng thái, bảng lệnh `Ctrl+P`), điều khiển và phần giải chung.
+- `engine.js`: bộ tạo đề có seed và bộ giải (kiểm tra đề có duy nhất một lời giải). File này cũng chạy được như Web Worker để tạo đề mà không làm giật giao diện.
+- `.github/workflows/deploy.yml`: tự deploy lên GitHub Pages mỗi lần push lên `main`.
+- `deploy/` (chỉ có trên máy, không đưa lên git): bản sao `index.html` và `engine.js` để kéo thả tay lên Netlify Drop.
+- `solver/`: công cụ cũ để tự nhập và giải đề Killer Sudoku, giữ nguyên như trước.

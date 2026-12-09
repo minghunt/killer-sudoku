@@ -1,0 +1,38 @@
+# Mỗi lần push lên nhánh main: đưa index.html, engine.js và solver/ lên GitHub Pages.
+# Lần đầu cần bật: Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# chỉ một lần deploy chạy cùng lúc; lần đang chạy được làm cho xong
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Gom các file của trang
+        run: |
+          mkdir _site
+          cp index.html engine.js _site/
+          cp -r solver _site/solver
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

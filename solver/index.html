@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Giải ô số Killer Sudoku</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">KILLER SUDOKU LAB</p>
+        <h1>Giải ô số chung một đề</h1>
+      </div>
+      <button id="themeBtn" class="icon-button" type="button" aria-label="Đổi giao diện">☀</button>
+    </header>
+
+    <section class="workspace">
+      <div class="board-column">
+        <div class="board-wrap">
+          <div id="board" class="board" aria-label="Bàn cờ Sudoku 9x9"></div>
+        </div>
+        <div class="status" id="status" role="status">Chọn ô để nhập hoặc tạo lồng.</div>
+      </div>
+
+      <aside class="panel">
+        <div class="mode-tabs" role="tablist">
+          <button class="tab active" data-mode="given" type="button">Số gợi ý</button>
+          <button class="tab" data-mode="cage" type="button">Tạo lồng</button>
+        </div>
+
+        <div id="givenPanel" class="control-section">
+          <label>Nhập số</label>
+          <div id="digitPad" class="digit-pad">
+            <button type="button" data-digit="1">1</button><button type="button" data-digit="2">2</button><button type="button" data-digit="3">3</button>
+            <button type="button" data-digit="4">4</button><button type="button" data-digit="5">5</button><button type="button" data-digit="6">6</button>
+            <button type="button" data-digit="7">7</button><button type="button" data-digit="8">8</button><button type="button" data-digit="9">9</button>
+          </div>
+          <button id="clearCellBtn" class="secondary full" type="button">Xóa ô đã chọn</button>
+        </div>
+
+        <div id="cagePanel" class="control-section hidden">
+          <label for="cageSum">Tổng của lồng</label>
+          <input id="cageSum" type="number" min="1" max="45" placeholder="Ví dụ: 15" />
+          <p class="hint">Chọn các ô liên tiếp, rồi nhấn “Áp dụng lồng”.</p>
+          <button id="applyCageBtn" class="primary full" type="button">Áp dụng lồng</button>
+          <button id="clearCageBtn" class="secondary full" type="button">Xóa ô trong lồng</button>
+        </div>
+
+        <div class="actions">
+          <button id="solveBtn" class="primary full" type="button">Giải đề</button>
+          <div class="action-row">
+            <button id="sampleBtn" class="secondary" type="button">Đề mẫu</button>
+            <button id="resetBtn" class="secondary" type="button">Làm mới</button>
+          </div>
+          <button id="shareBtn" class="share full" type="button">Chia sẻ đề này</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

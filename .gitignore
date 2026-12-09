@@ -1,0 +1,4 @@
+# bản sao để kéo thả tay lên Netlify Drop, trang thật deploy từ git
+deploy/
+.DS_Store
+node_modules/

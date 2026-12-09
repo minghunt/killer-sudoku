@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Killer Sudoku Cùng Giải</title>
+<meta name="claude:search" content="A Killer Sudoku game in Vietnamese dressed as a code editor: puzzles listed like files in an explorer, the 9×9 board open in an editor tab, a blue status bar with timer and mistakes, and a command palette. Fill rows, columns, boxes and dashed cages with distinct digits matching each cage sum; four levels plus custom puzzles, notes, undo, hints and a cage-combination helper. Several people open the same puzzle code and solve one shared board live, seeing named cursors and an activity log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool for people who code: calm, dense and exact, like an editor at work
+   IDEA a code editor window: puzzles as files in an explorer, the board as the open file, teammates as live collaborators with cursor flags
+   PICTURE the 9×9 killer grid in the editor pane: syntax-coloured digits, red squiggles under wrong entries, named cursors of co-solvers
+   COLOUR editor #1e1e1e / white, side panels #252526 / #f3f3f3, status-bar blue #007acc, error red, number green for cage sums
+   TYPE system UI at 13px for the chrome, JetBrains Mono for digits, sums, codes and the log
+   LAYOUT laptop: activity bar, explorer, editor with board, live panel, status bar; 720px: one sidebar switched by the activity bar; phone: editor first, panels stacked, status bar pinned */
+:root{color-scheme:light dark;
+--title:light-dark(#dddddd,#3c3c3c);--titleink:light-dark(#3b3b3b,#cccccc);--cmdbg:light-dark(#ececec,#2b2b2b);--cmdline:light-dark(#c8c8c8,#555555);
+--act:light-dark(#2c2c2c,#333333);--actink:#8b8b8b;--acton:#ffffff;
+--side:light-dark(#f3f3f3,#252526);--sideink:light-dark(#3b3b3b,#cccccc);
+--ed:light-dark(#ffffff,#1e1e1e);--ink:light-dark(#1f1f1f,#d4d4d4);--muted:light-dark(#6a6a6a,#9d9d9d);
+--line:light-dark(#e1e1e1,#3c3c3c);--hover:light-dark(#e8e8e8,#2a2d2e);--listsel:light-dark(#e4e6f1,#37373d);--listact:light-dark(#0060c0,#04395e);
+--tabs:light-dark(#f3f3f3,#252526);--tab:light-dark(#ececec,#2d2d2d);
+--input:light-dark(#ffffff,#3c3c3c);--inputline:light-dark(#cecece,#4a4a4a);
+--btn:light-dark(#007acc,#0e639c);--btnh:light-dark(#0062a3,#1177bb);--btn2:light-dark(#e5e5e5,#3a3d41);--btn2h:light-dark(#d4d4d4,#45494e);
+--blue:#007acc;--focus:light-dark(#0090f1,#007fd4);--ok:light-dark(#388a34,#89d185);
+--num:light-dark(#098658,#b5cea8);--entry:light-dark(#0451a5,#9cdcfe);--err:light-dark(#e51400,#f14c4c);--combo:light-dark(#c75000,#ffb454);
+--sel:light-dark(#add6ff,#264f78);--hl:light-dark(#f3f7fc,#262a30);--same:light-dark(#d6e6f8,#3a3d41);--clash:light-dark(#fde4e4,#4b2326);
+--grid:light-dark(#e0e0e0,#34373a);--box:light-dark(#7a7a7a,#6e6e6e);--cage:light-dark(#9aa3ad,#76818a);--note:light-dark(#767676,#8f8f8f);
+--ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Ubuntu,"Droid Sans",sans-serif;
+--mono:"JetBrains Mono","Cascadia Code",Consolas,"Courier New",monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--ed);color:var(--ink);font:13px/1.45 var(--ui);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:1px solid var(--focus);outline-offset:-1px}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.app{height:100%;display:grid;grid-template-columns:48px 250px minmax(0,1fr) 292px;grid-template-rows:35px minmax(0,1fr) 22px;grid-template-areas:"t t t t" "a s e l" "b b b b"}
+.title{grid-area:t;display:flex;align-items:center;gap:10px;padding:0 8px 0 12px;background:var(--title);color:var(--titleink);border-bottom:1px solid var(--line)}
+.logo{width:18px;height:18px;color:var(--blue);flex:none}
+.appname{white-space:nowrap}
+.cmd{flex:0 1 520px;margin:0 auto;height:24px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;border:1px solid var(--cmdline);border-radius:6px;background:var(--cmdbg);color:var(--titleink);white-space:nowrap;overflow:hidden}
+.cmd:hover{border-color:var(--focus)}
+.cmd .k{color:var(--muted)}
+.tbtn{height:26px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border:0;border-radius:4px;background:none;white-space:nowrap}
+.tbtn:hover{background:rgb(128 128 128 / .2)}
+.act{grid-area:a;background:var(--act);display:flex;flex-direction:column;align-items:center}
+.act button{position:relative;width:48px;height:48px;border:0;background:none;color:var(--actink);display:grid;place-items:center}
+.act button:hover{color:var(--acton)}
+.act button[aria-pressed=true]{color:var(--acton);box-shadow:inset 2px 0 0 var(--acton)}
+.act svg.i{width:24px;height:24px;stroke-width:1.4}
+.bdg{position:absolute;right:5px;bottom:7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--blue);color:#fff;font:600 11px/16px var(--ui);text-align:center}
+.bdg:empty{display:none}
+.side,.live{background:var(--side);color:var(--sideink);overflow:auto}
+.side{grid-area:s;border-right:1px solid var(--line)}
+.live{grid-area:l;border-left:1px solid var(--line)}
+.vhead{height:35px;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;font-size:12px;text-transform:uppercase}
+.conn{margin-left:auto;display:flex;align-items:center;gap:6px;text-transform:none;color:var(--muted);white-space:nowrap}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.conn.ok i{background:var(--ok)}
+.conn.bad i{background:var(--err)}
+.sec{border-top:1px solid var(--line)}
+.sec>summary{list-style:none;display:flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 4px;font-size:12px;font-weight:700;text-transform:uppercase;cursor:pointer;user-select:none}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 4l4 4-4 4' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 4l4 4-4 4' fill='none' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center/16px no-repeat}
+.sec[open]>summary::before{transform:rotate(90deg)}
+.sec>summary .cnt{margin-left:auto;font-weight:400;text-transform:none;color:var(--muted)}
+.body{padding:2px 0 10px}
+.row{width:100%;min-height:24px;display:flex;align-items:center;gap:6px;padding:0 12px 0 22px;border:0;background:none;text-align:left;white-space:nowrap}
+.row:hover{background:var(--hover)}
+.row.on{background:var(--listsel)}
+.row .ds{margin-left:auto;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.row .nm{flex:none;overflow:hidden;text-overflow:ellipsis;max-width:70%}
+.fi{width:16px;height:16px;flex:none}
+.note{margin:4px 12px 6px 22px;color:var(--muted)}
+.pad1{padding:0 12px 0 22px}
+.combos{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.combo{padding:1px 6px;border-radius:3px;background:var(--btn2);font:13px/1.6 var(--mono);white-space:nowrap}
+.combo.off{opacity:.4;text-decoration:line-through}
+.must{margin:6px 0 0;color:var(--num);font-family:var(--mono)}
+.editor{grid-area:e;display:flex;flex-direction:column;min-height:0;background:var(--ed)}
+.tabs{height:35px;flex:none;display:flex;background:var(--tabs);overflow-x:auto;scrollbar-width:none}
+.tab{display:flex;align-items:center;gap:6px;padding:0 14px 0 12px;background:var(--ed);color:var(--ink);box-shadow:inset 0 1px 0 var(--blue);border-right:1px solid var(--line);white-space:nowrap}
+.tab .x{color:var(--muted)}
+.tabfill{flex:1;border-bottom:1px solid var(--line)}
+.crumbs{height:22px;flex:none;display:flex;align-items:center;gap:4px;padding:0 14px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.crumbs b{font-weight:400;color:var(--ink)}
+.crumbs>*{flex:none}
+.bar{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:7px 10px 7px 14px;background:var(--side);color:var(--sideink);border-bottom:1px solid var(--line);box-shadow:inset 3px 0 0 var(--blue)}
+.bar[hidden]{display:none}
+.bar.warn{box-shadow:inset 3px 0 0 var(--err)}
+.bar .bt{flex:1 1 240px;min-width:0}
+.bar .bb{display:flex;align-items:center;gap:6px;margin-left:auto}
+.bar a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.bar .bx{width:26px;min-height:26px;border:0;border-radius:2px;background:none;color:var(--muted);font-size:16px;line-height:1}
+.bar .bx:hover{background:var(--hover);color:var(--ink)}
+.stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 20px}
+.boardbox,.ctrls{width:480px;max-width:100%}
+.board{position:relative;aspect-ratio:1;background:var(--ed);border:2px solid var(--box);isolation:isolate;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.board:focus{outline:none}
+.cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr))}
+.cell{position:relative;background:var(--ed);cursor:pointer}
+.cell.hl{background:var(--hl)}
+.cell.same{background:var(--same)}
+.cell.clash{background:var(--clash)}
+.cell.sel{background:var(--sel)}
+.cell.peer{box-shadow:inset 0 0 0 2px var(--pc)}
+.sum{position:absolute;top:calc(var(--cell,40px)*.03);left:calc(var(--cell,40px)*.04);z-index:2;background:inherit;color:var(--num);font:500 max(11px,calc(var(--cell,40px)*.19))/1 var(--mono);padding:1px 2px}
+.sum:empty{display:none}
+.in{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none}
+.v{font:500 calc(var(--cell,40px)*.5)/1 var(--mono);color:var(--entry);animation:pop .2s ease-out}
+.given .v{color:var(--ink);font-weight:700}
+.err .v{color:var(--err);text-decoration:underline wavy var(--err);text-decoration-thickness:1.5px;text-underline-offset:calc(var(--cell,40px)*.07)}
+.nt{position:absolute;inset:16% 9% 7%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+.head .nt{top:30%}
+.nt i{font:normal max(9px,calc(var(--cell,40px)*.18))/1 var(--mono);display:grid;place-items:center;color:var(--note)}
+.pm{position:absolute;left:-2px;top:0;transform:translateY(-100%);z-index:6;display:none;max-width:calc(var(--cell,40px)*2.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:2px 2px 2px 0;background:var(--pc);color:#fff;font:600 11px/16px var(--ui);pointer-events:none}
+.peer .pm{display:block}
+.fb .pm{top:auto;bottom:0;transform:translateY(100%);border-radius:0 2px 2px 2px}
+#cages{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.g1{fill:none;stroke:var(--grid);stroke-width:1}
+.g3{fill:none;stroke:var(--box);stroke-width:2}
+.cage{fill:none;stroke:var(--cage);stroke-width:1.2}
+.cage.on{stroke:var(--blue);stroke-width:2.2}
+.veil{position:absolute;inset:0;z-index:8;display:flex;overflow:auto;padding:16px;background:color-mix(in srgb,var(--ed) 92%,transparent)}
+.veil[hidden]{display:none}
+.vc{max-width:420px;padding:20px 22px;background:var(--side);color:var(--sideink);border:1px solid var(--line);box-shadow:0 8px 24px rgb(0 0 0 / .3)}
+.vc h3{margin:0 0 4px;font-size:18px;font-weight:600}
+.vc p{margin:0 0 12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin:0 0 14px}
+.stats b{display:block;font:600 20px/1.2 var(--mono)}
+.stats span{color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:26px;padding:3px 12px;border:0;border-radius:2px;background:var(--btn);color:#fff;white-space:nowrap}
+.btn:hover{background:var(--btnh)}
+.btn.sec2{background:var(--btn2);color:var(--ink)}
+.btn.sec2:hover{background:var(--btn2h)}
+.ctrls{margin-top:12px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tool{position:relative;height:30px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:2px;background:var(--btn2);white-space:nowrap}
+.tool:hover{background:var(--btn2h)}
+.tool[aria-pressed=true]{background:var(--btn);color:#fff}
+.tool:disabled{opacity:.45;cursor:default}
+.tool .bdg{position:static;margin-left:2px}
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;margin-top:6px}
+.pad button{height:50px;display:grid;place-items:center;align-content:center;border:1px solid var(--line);border-radius:3px;background:var(--side);color:var(--entry);font-family:var(--mono)}
+.pad button:hover{border-color:var(--focus)}
+.pad b{font-size:22px;font-weight:500;line-height:1.1}
+.pad small{font-size:11px;color:var(--muted);min-height:14px}
+.pad.notes b{color:var(--note);font-weight:400;font-size:18px}
+.pad button.full{opacity:.3;cursor:not-allowed}
+.pp{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 22px}
+.av{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12px var(--ui)}
+.pp .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp .sub{display:block;color:var(--muted);font-size:12px}
+.pp .f{margin-left:auto;color:var(--muted);font-family:var(--mono);white-space:nowrap}
+.veil>.vc{margin:auto}
+.rkr{display:flex;align-items:center;gap:6px;padding:3px 12px 3px 14px}
+.rkr.hd{padding-top:2px;padding-bottom:2px;color:var(--muted);font-size:11px}
+.rkr.hd .nm{padding-left:26px}
+.rkr .rk{width:14px;flex:none;text-align:right;color:var(--muted);font:12px var(--mono)}
+.rkr.r1 .rk{color:light-dark(#b8860b,#e2c08d);font-weight:700}
+.rkr .av{width:20px;height:20px;font-size:11px}
+.rkr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkr .sub{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.rkr .num{width:30px;flex:none;text-align:right;font:12px/18px var(--mono);color:var(--muted)}
+.rkr.hd .num{font:11px var(--ui)}
+.rkr.off{opacity:.55}
+.rkr .ok,.rt .ok{color:var(--ok)}.rkr .bad,.rt .bad{color:var(--err)}
+.rkr .pts,.rt .pts{color:var(--ink);font-weight:600}
+.top{background:color-mix(in srgb,currentColor 18%,transparent);font-weight:700;border-radius:3px;padding:0 4px}
+.rt{width:100%;border-collapse:collapse;margin:0 0 10px}
+.rt th{padding:3px 6px;border-bottom:1px solid var(--line);color:var(--muted);font:600 11px var(--ui);text-align:right}
+.rt td{padding:4px 6px;text-align:right;font:13px var(--mono);white-space:nowrap}
+.rt th:nth-child(2),.rt td:nth-child(2){text-align:left;font-family:var(--ui);max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.rt tr.me td{background:var(--listsel)}
+.rt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.vc .hl{margin:0 0 12px;color:var(--sideink)}
+.rt .tag{margin-left:6px;color:var(--err);font:11px var(--ui)}
+.hs{color:var(--err)}.hs i{font-style:normal;margin-right:1px}.hs i.x{color:var(--muted);opacity:.45}
+.sub .dead{color:var(--err);font-weight:600}
+.ctrls.dead{opacity:.45}
+.set{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0}
+.set .inp{flex:none;width:auto;min-width:130px}
+.hint2{margin:6px 0 8px;color:var(--muted);font-size:12px}
+.combo{position:relative;height:26px;margin-bottom:6px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:2px;background:var(--btn2);color:var(--muted);font-size:12px;overflow:hidden;white-space:nowrap}
+.combo>span{overflow:hidden;text-overflow:ellipsis}
+.combo.on{color:var(--ink)}
+.combo b{display:inline-block;font:700 14px/1 var(--mono);color:var(--combo)}
+.combo .cbn{margin-left:auto}
+.combo.hot{background:color-mix(in srgb,var(--combo) 22%,var(--btn2))}
+.combo.hot b{font-size:16px;animation:cbpulse .5s ease-out}
+.combo i{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--combo);transform-origin:left;animation:drain var(--d,15s) linear forwards}
+@keyframes drain{to{transform:scaleX(0)}}
+@keyframes cbpulse{from{transform:scale(1.7)}}
+.pop{position:absolute;z-index:7;transform:translate(-50%,-50%);pointer-events:none;font:700 max(13px,calc(var(--cell,40px)*.3))/1 var(--mono);color:var(--ok);text-shadow:0 1px 3px rgb(0 0 0 / .35);white-space:nowrap;animation:floatup 1.1s ease-out forwards}
+.pop.cb{color:var(--combo);font-size:max(15px,calc(var(--cell,40px)*.38))}
+.pop.bad{color:var(--err)}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
+.cbx{display:inline-block;margin-left:5px;padding:0 4px;border-radius:3px;background:var(--combo);color:#fff;font:700 11px/16px var(--mono);vertical-align:1px}
+.cbs{color:var(--combo)}
+.rkr .pts small{display:block;font:600 10px/12px var(--mono)}
+.rt .cb{color:var(--combo)}.rt small{color:var(--muted);font-size:11px}
+.field{display:flex;gap:6px;align-items:center;padding:2px 12px 2px 22px}
+.inp{flex:1;width:100%;height:26px;padding:0 6px;border:1px solid var(--inputline);border-radius:2px;background:var(--input);color:var(--ink);font:13px var(--ui)}
+.inp:focus{outline:1px solid var(--focus);outline-offset:-1px;border-color:var(--focus)}
+.sw{width:26px;height:26px;flex:none;border:0;border-radius:2px}
+.code{flex:1;font:500 18px/1.4 var(--mono);color:var(--ink)}
+.log{margin:0;padding:2px 12px 8px 22px;max-height:240px;overflow:auto;font:12px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.log .tm{color:var(--muted)}
+.log .who{font-weight:600}
+.chat{padding-bottom:10px}
+.log:empty::before{content:"Chưa có hoạt động.";color:var(--muted)}
+.status{grid-area:b;display:flex;align-items:stretch;background:var(--blue);color:#fff;font-size:12px;white-space:nowrap;overflow:hidden}
+.status>*{display:inline-flex;align-items:center;gap:4px;padding:0 8px;border:0;background:none;color:inherit;font:inherit}
+.status button:hover{background:rgb(255 255 255 / .14)}
+.status .remote{background:#16825d}
+.status .remote.off{background:#68217a}
+.status .sp{flex:1;padding:0}
+.status [hidden]{display:none}
+.status .dead{background:#c72e0f}
+.status svg.i{width:14px;height:14px}
+.pal{position:fixed;inset:0;z-index:40;display:flex;justify-content:center;align-items:flex-start;padding:44px 12px 0;background:rgb(0 0 0 / .18)}
+.pal[hidden]{display:none}
+.palbox{width:min(600px,100%);padding:6px;background:var(--side);color:var(--sideink);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 28px rgb(0 0 0 / .4)}
+.pallist{list-style:none;margin:6px 0 0;padding:0;max-height:min(360px,60vh);overflow:auto}
+.pallist li{display:flex;align-items:center;gap:8px;min-height:24px;padding:2px 8px;border-radius:3px;cursor:pointer}
+.pallist li .k{margin-left:auto;color:var(--muted);font-family:var(--mono)}
+.pallist li.on{background:var(--listact);color:#fff}
+.pallist li.on .k{color:#fff}
+.dlg{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgb(0 0 0 / .35)}
+.dlg[hidden]{display:none}
+.toast{position:fixed;right:12px;bottom:34px;z-index:60;display:flex;align-items:center;gap:8px;max-width:min(420px,calc(100% - 24px));padding:10px 14px;background:var(--side);color:var(--sideink);border:1px solid var(--line);box-shadow:0 6px 20px rgb(0 0 0 / .35);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .18s,transform .18s}
+.toast.show{opacity:1;transform:none}
+.toast svg{color:var(--blue)}
+kbd{font:12px var(--mono);padding:0 4px;border:1px solid var(--line);border-radius:3px;background:var(--btn2)}
+.rules{margin:0;padding:0 12px 8px 40px}
+.rules li{margin:2px 0}
+@keyframes pop{from{transform:scale(.6);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.v{animation:none}.toast{transition:none}.pop,.combo.hot b{animation:none}}
+@media (pointer:coarse){.row{min-height:40px}.pad button{height:54px}.tool{height:40px}.inp{height:36px;font-size:16px}.btn{min-height:36px}.sw{width:36px;height:36px}}
+@media (min-width:1200px){
+body.hide-side .app{grid-template-columns:48px 0 minmax(0,1fr) 292px}
+body.hide-live .app{grid-template-columns:48px 250px minmax(0,1fr) 0}
+body.hide-side.hide-live .app{grid-template-columns:48px 0 minmax(0,1fr) 0}
+body.hide-side .side,body.hide-live .live{display:none}
+}
+@media (min-width:760px) and (max-width:1199px){
+.app{grid-template-columns:48px 260px minmax(0,1fr);grid-template-areas:"t t t" "a s e" "b b b"}
+.live{grid-area:s;border-left:0;border-right:1px solid var(--line)}
+body:not(.view-live) .live,body.view-live .side{display:none}
+body.hide-side .app{grid-template-columns:48px 0 minmax(0,1fr)}
+body.hide-side .side,body.hide-side .live{display:none}
+}
+@media (max-width:759px){
+html,body{height:auto}
+body{overflow:auto}
+.app{display:flex;flex-direction:column;padding-bottom:22px}
+.editor{order:1}.side{order:2}.live{order:3}
+.act,.appname,.tbtn .lbl{display:none}
+.title{position:sticky;top:0;z-index:20}
+.cmd{flex:1}
+.stage{padding:12px}
+.side,.live{display:flex;flex-direction:column;border:0;border-top:1px solid var(--line);overflow:visible}
+.side .help{order:-1}
+.status{position:fixed;left:0;right:0;bottom:0;z-index:20}
+.status .wide{display:none}
+.toast{bottom:30px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="title">
+    <svg class="logo" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.3 1v16M11.7 1v16M1 6.3h16M1 11.7h16" stroke="currentColor" stroke-width="1.2"/></svg>
+    <span class="appname">Killer Sudoku</span>
+    <button type="button" class="cmd" id="cmdBtn" aria-label="Mở bảng lệnh"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span id="cmdText">killer-sudoku</span><span class="k">Ctrl+P</span></button>
+    <button type="button" class="tbtn" id="newBtn" title="Đề mới cùng độ khó"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="lbl">Đề mới</span></button>
+  </header>
+
+  <nav class="act" aria-label="Thanh hoạt động">
+    <button type="button" id="actExp" aria-pressed="true" title="Trình duyệt đề"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7z"/><path d="M14 3v4h4"/><path d="M9 21h8a2 2 0 0 0 2-2V9"/></svg></button>
+    <button type="button" id="actLive" aria-pressed="true" title="Giải chung"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.6-.3 4.2 1.3 4.6 3.8"/></svg><span class="bdg" id="actBdg"></span></button>
+  </nav>
+
+  <aside class="side" id="side" aria-label="Trình duyệt đề">
+    <div class="vhead">Trình duyệt đề</div>
+    <details class="sec" open><summary>Đề mới</summary><div class="body" id="levels"></div></details>
+    <details class="sec" open><summary>Cài đặt ván</summary><div class="body pad1">
+      <label class="set"><span>Số mạng mỗi người</span><select class="inp" id="livesSel"><option value="1">1 mạng</option><option value="2">2 mạng</option><option value="3">3 mạng</option><option value="5">5 mạng</option><option value="10">10 mạng</option><option value="0">Không giới hạn</option></select></label>
+      <p class="hint2">Áp dụng cho cả nhóm đang giải đề này. Điền sai mất 1 mạng, hết mạng thì chỉ xem và chat.</p>
+    </div></details>
+    <details class="sec" open><summary>Đề riêng</summary><div class="body" id="mine"></div></details>
+    <details class="sec" open><summary>Gần đây <span class="cnt" id="recentCnt"></span></summary><div class="body" id="recent"></div></details>
+    <details class="sec help" open><summary>Tổ hợp của lồng</summary><div class="body pad1"><div id="helpTitle">Chưa chọn ô</div><div class="combos" id="combos"></div><p class="must" id="must"></p></div></details>
+    <details class="sec"><summary>Cách chơi</summary><ul class="rules">
+      <li>Mỗi hàng, cột, khối 3×3 có đủ số 1 đến 9.</li>
+      <li>Mỗi lồng nét đứt không lặp số và có tổng bằng số ở góc.</li>
+      <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì ô thứ k được thưởng thêm k−1 điểm (tối đa +4). Điền sai là mất combo.</li>
+      <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
+      <li>Số sai bị gạch đỏ. Mỗi người có số mạng theo "Cài đặt ván" (mặc định 3): sai một lần mất một mạng, hết mạng thì chỉ xem và chat.</li>
+      <li><kbd>1</kbd>–<kbd>9</kbd> điền, <kbd>Shift</kbd>+số ghi chú, <kbd>N</kbd> bật ghi chú, <kbd>Del</kbd> xoá, <kbd>Ctrl</kbd>+<kbd>Z</kbd> hoàn tác, <kbd>Ctrl</kbd>+<kbd>P</kbd> bảng lệnh.</li>
+    </ul></details>
+  </aside>
+
+  <main class="editor">
+    <div class="tabs"><div class="tab" id="tab"><svg class="fi" viewBox="0 0 16 16" id="tabIcon"></svg><span id="tabName">…</span><span class="x" aria-hidden="true">●</span></div><div class="tabfill"></div></div>
+    <div class="crumbs" id="crumbs">killer-sudoku</div>
+    <div class="bar" id="bar" hidden><span class="bt" id="barText"></span><span class="bb" id="barBtns"></span></div>
+    <div class="stage" id="stage">
+      <div class="boardbox" id="bb">
+        <div class="board" id="board" tabindex="0" aria-label="Bàn Killer Sudoku 9 × 9. Phím mũi tên để di chuyển, phím 1 đến 9 để điền.">
+          <div class="cells" id="cells"></div>
+          <svg id="cages" aria-hidden="true"></svg>
+          <div class="veil" id="veil"></div>
+        </div>
+      </div>
+      <div class="ctrls" id="ctrls">
+        <div class="combo" id="combo"></div>
+        <div class="tools">
+          <button type="button" class="tool" id="undoBtn" title="Hoàn tác (Ctrl+Z)"><svg class="i" viewBox="0 0 16 16"><path d="M6 10 2.5 6.5 6 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8H8"/></svg>Hoàn tác</button>
+          <button type="button" class="tool" id="eraseBtn" title="Xoá (Delete)"><svg class="i" viewBox="0 0 16 16"><path d="m5 14-3-3a1 1 0 0 1 0-1.4L8.6 3a1 1 0 0 1 1.4 0l3.6 3.6a1 1 0 0 1 0 1.4L8 14"/><path d="M14.5 14H5"/></svg>Xoá</button>
+          <button type="button" class="tool" id="noteBtn" aria-pressed="false" title="Ghi chú (N)"><svg class="i" viewBox="0 0 16 16"><path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5 13l-3 1 1-3z"/></svg>Ghi chú</button>
+          <button type="button" class="tool" id="hintBtn" title="Gợi ý một ô"><svg class="i" viewBox="0 0 16 16"><path d="M10 10.5c.1-.7.5-1.2 1-1.7A4 4 0 1 0 5 8.8c.5.5.9 1 1 1.7"/><path d="M6 12.5h4M6.8 14.5h2.4"/></svg>Gợi ý<span class="bdg" id="hintLeft">3</span></button>
+        </div>
+        <div class="pad" id="pad"></div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="live" id="live" aria-label="Giải chung">
+    <div class="vhead">Giải chung <span class="conn" id="conn"><i></i><span id="connText">Đang kết nối…</span></span></div>
+    <p class="note" id="liveMsg"></p>
+    <details class="sec" open><summary>Bảng xếp hạng <span class="cnt" id="ppCnt"></span></summary><div class="body"><div id="people"></div><p class="note" id="rankNote"></p></div></details>
+    <details class="sec" open><summary>Nhật ký và chat</summary><div class="log" id="log"></div><form class="field chat" id="chatForm"><input class="inp" id="chatIn" maxlength="140" placeholder="Nhắn cho cả nhóm…" autocomplete="off" aria-label="Tin nhắn"><button type="submit" class="btn">Gửi</button></form></details>
+    <details class="sec" open><summary>Mời cùng giải</summary><div class="body">
+      <div class="field"><span class="code" id="codeOut">…</span></div>
+      <div class="field"><button type="button" class="btn" id="copyLink">Sao chép liên kết</button><button type="button" class="btn sec2" id="copyCode">Sao chép mã</button></div>
+      <form class="field" id="joinForm"><input class="inp" id="codeIn" placeholder="Nhập mã đề, vd C-482193" autocomplete="off" spellcheck="false" aria-label="Mã đề"><button type="submit" class="btn sec2">Vào</button></form>
+    </div></details>
+    <details class="sec" open><summary>Bạn</summary><div class="body">
+      <div class="field"><input class="inp" id="nick" maxlength="24" aria-label="Tên hiển thị"><button type="button" class="sw" id="swatch" title="Đổi màu con trỏ" aria-label="Đổi màu con trỏ"></button></div>
+    </div></details>
+    <details class="sec" open id="awaySec"><summary>Đang giải đề khác <span class="cnt" id="awayCnt"></span></summary><div class="body" id="away"></div></details>
+  </aside>
+
+  <footer class="status">
+    <button type="button" class="remote off" id="stRemote"><svg class="i" viewBox="0 0 16 16"><path d="M3 6h9l-3-3M13 10H4l3 3"/></svg><span id="stRemoteText">Giải chung</span></button>
+    <button type="button" id="stCode" title="Sao chép mã đề"><svg class="i" viewBox="0 0 16 16"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 2.5-4 2.5-6.5 4.2"/></svg><span id="stCodeText">…</span></button>
+    <button type="button" id="stLives" title="Mạng còn lại, bấm để đổi số mạng"><svg class="i" viewBox="0 0 16 16"><path d="M8 13.5S2.5 10.2 2.5 6.3A2.8 2.8 0 0 1 8 5a2.8 2.8 0 0 1 5.5 1.3c0 3.9-5.5 7.2-5.5 7.2z"/></svg><span id="stMis">3/3</span></button>
+    <span class="wide" title="Gợi ý đã dùng"><svg class="i" viewBox="0 0 16 16"><path d="M10 10.5c.1-.7.5-1.2 1-1.7A4 4 0 1 0 5 8.8c.5.5.9 1 1 1.7"/><path d="M6 12.5h4"/></svg><span id="stHint">0/3</span></span>
+    <button type="button" class="wide" id="stRank" title="Bảng xếp hạng" hidden><svg class="i" viewBox="0 0 16 16"><path d="M5 2.5h6v3.5a3 3 0 0 1-6 0z"/><path d="M5 3.5H2.5a2.5 2.5 0 0 0 2.6 2.9M11 3.5h2.5a2.5 2.5 0 0 1-2.6 2.9M8 9v3M5.5 13.5h5"/></svg><span id="stRankText"></span></button>
+    <span class="sp"></span>
+    <span class="wide" id="stPos">H 5, C 5</span>
+    <button type="button" class="wide" id="stNote">Ghi chú: tắt</button>
+    <span class="wide" id="stLv"></span>
+    <button type="button" id="stTime" title="Tạm dừng / tiếp tục"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="5.5"/><path d="M8 5.5v3l2 1.5"/></svg><span id="time">00:00</span></button>
+  </footer>
+</div>
+
+<div class="pal" id="pal" hidden><div class="palbox" role="dialog" aria-label="Bảng lệnh"><input class="inp" id="palIn" placeholder="Nhập mã đề (vd C-482193) hoặc tìm lệnh" autocomplete="off" spellcheck="false"><ul class="pallist" id="palList"></ul></div></div>
+<div class="dlg" id="dlg" hidden><div class="vc" role="dialog" aria-modal="true" aria-labelledby="dTitle"><h3 id="dTitle"></h3><p id="dText"></p><div class="btns"><button type="button" class="btn" data-ok>Đồng ý</button><button type="button" class="btn sec2" data-no>Huỷ</button></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 5h0"/></svg><span id="toastText"></span></div>
+
+<script src="engine.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const KS = window.KS;
+const ROW = KS.ROW, COL = KS.COL, BOX = KS.BOX, LV = KS.LEVELS;
+const COLORS = ['#e8590c', '#0ca678', '#d6a100', '#9c6ade', '#e64980', '#228be6', '#5c940d', '#c2255c'];
+const LVCOL = { d: '#89d185', t: '#75beff', k: '#e2c08d', c: '#f48771', r: '#c586c0' };
+const LVDESC = { d: '37 lồng · có gợi ý', t: '33 lồng', k: '29 lồng', c: '25 lồng' };
+const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
+// Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
+// claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
+const MIRROR = '';
+const claudeHost = /(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname) || [...(location.ancestorOrigins || [])].some(o => /^https:\/\/([\w-]+\.)*claude\.ai$/.test(o));
+const NS = 'kksd-v1-7c1f/lobby', BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const myId = Math.random().toString(36).slice(2, 10);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const clean = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯]/g, '').trim().slice(0, n);
+const fmt = t => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60, p = x => String(x).padStart(2, '0'); return (h ? h + ':' + p(m) : p(m)) + ':' + p(s); };
+const cellName = i => `H${ROW[i] + 1}·C${COL[i] + 1}`;
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const inView = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+const icon = col => `<svg class="fi" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5" fill="none" stroke="${col}" stroke-width="1.4"/><path d="M6 2v12M10 2v12M2 6h12M2 10h12" stroke="${col}" stroke-width="1"/></svg>`;
+
+let me = store.get('ks-me');
+if (!me || typeof me.n !== 'string' || !clean(me.n, 24)) me = { n: 'Người chơi ' + (10 + Math.floor(Math.random() * 90)), c: Math.floor(Math.random() * COLORS.length) };
+me.n = clean(me.n, 24); me.c = Math.abs(me.c | 0) % COLORS.length;
+store.set('ks-me', me);
+// one id per tab (kept across reloads), so the ranking can tell players apart even in two tabs of one browser
+let uid = '';
+try { uid = sessionStorage.getItem('ks-uid') || ''; } catch (e) {}
+if (!/^[a-z0-9]{6,16}$/.test(uid)) { uid = (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).slice(0, 12); try { sessionStorage.setItem('ks-uid', uid); } catch (e) {} }
+
+let P = null, S = null, hotGame = null, generating = '', loadTok = 0, noteMode = false, actSeq = 0;
+let cageOf = new Int16Array(81), heads = new Map(), segs = [], cagePaths = [];
+let worker = null, reqId = 0;
+const pend = new Map();
+let net = { mode: 'wait', ok: false, why: '' }, room = null, clients = [], pubT = 0;
+let peerMap = new Map(), inRoom = new Map(), lastAct = new Map();
+let chat = [], lastMid = 0, seenMsg = new Map();
+const logs = [];
+const boardEl = $('#board'), svg = $('#cages'), veil = $('#veil'), cells = [];
+
+for (let i = 0; i < 81; i++) {
+  const d = document.createElement('div');
+  d.className = 'cell'; d.dataset.i = i;
+  d.innerHTML = '<span class="sum"></span><div class="in"></div><em class="pm"></em>';
+  $('#cells').appendChild(d); cells.push(d);
+}
+$('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button type="button" data-d="${d}" aria-label="Số ${d}"><b>${d}</b><small></small></button>`).join('');
+const padBtns = [...$('#pad').children];
+$('#levels').innerHTML = ['d', 't', 'k', 'c'].map(l => `<button type="button" class="row" data-l="${l}">${icon(LVCOL[l])}<span class="nm">${LV[l].name}</span><span class="ds">${LVDESC[l]}</span></button>`).join('');
+
+function parseCode(s) {
+  const m = /^#?\s*([dtkcr])\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
+  if (!m) return null;
+  const l = m[1].toLowerCase(), n = parseInt(m[2], 10);
+  if (l === 'r') return KS.CUSTOM[n] ? 'R-' + n : null;
+  return n >= 1000 ? l.toUpperCase() + '-' + n : null;
+}
+/* lives: one setting shared by everyone on the same puzzle; 0 means unlimited */
+const LIVES_OPTS = [1, 2, 3, 5, 10, 0];
+const prefLives = () => { const x = store.get('ks-lives'); return LIVES_OPTS.includes(x) ? x : 3; };
+const livesText = n => (n ? `${n} mạng` : 'không giới hạn mạng');
+const isOut = bad => !!(S && S.lv.n && bad >= S.lv.n);
+const iOut = () => !!S && isOut(S.mis);
+const teamOut = () => iOut() && mates().every(([, x]) => Number.isInteger(x.p.bad) && isOut(x.p.bad));
+/* combo: correct new cells in a row, each within 15 s of the previous one; the k-th earns k-1 bonus points, at most 4 */
+const COMBO_MS = 15000, COMBO_MAX = 4;
+const comboBonus = n => Math.min(Math.max(n - 1, 0), COMBO_MAX);
+const clampInt = (x, lo, hi) => (Number.isInteger(x) ? Math.min(hi, Math.max(lo, x)) : lo);
+const myCombo = () => (S && S.cb.n && Date.now() - S.cb.at < COMBO_MS ? S.cb.n : 0);
+const noCombo = () => ({ n: 0, at: 0, best: 0, bonus: 0 });
+const milestone = n => n === 3 || n === 5 || (n >= 10 && n % 5 === 0);
+let cbT = 0, liveCombo = new Map();
+const randomCode = l => (l === 'r' ? 'C' : l.toUpperCase()) + '-' + (100000 + Math.floor(Math.random() * 900000));
+
+/* ---------- puzzle generation (Web Worker when possible) ---------- */
+function genLocal(level, num, resolve) { setTimeout(() => resolve(KS.generate(level, num)), 20); }
+function genAsync(level, num) {
+  return new Promise(resolve => {
+    if (worker === false) return genLocal(level, num, resolve);
+    try {
+      if (!worker) {
+        worker = new Worker('engine.js');
+        worker.onmessage = e => { const f = pend.get(e.data && e.data.id); if (f) { pend.delete(e.data.id); f.resolve(e.data.puzzle); } };
+        worker.onerror = ev => { if (ev && ev.preventDefault) ev.preventDefault(); try { worker.terminate(); } catch (x) {} worker = false; for (const f of pend.values()) genLocal(f.level, f.num, f.resolve); pend.clear(); };
+      }
+      const id = ++reqId;
+      pend.set(id, { resolve, level, num });
+      worker.postMessage({ id, level, num });
+      setTimeout(() => { if (pend.has(id)) { pend.delete(id); genLocal(level, num, resolve); } }, 5000);
+    } catch (e) { worker = false; genLocal(level, num, resolve); }
+  });
+}
+
+/* ---------- state, saving ---------- */
+function freshState() {
+  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo() };
+}
+function cleanSc(o) {
+  const out = {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
+  for (const [u, e] of Object.entries(o).slice(0, 40)) {
+    if (!/^[a-z0-9]{6,16}$/.test(u) || !Array.isArray(e)) continue;
+    out[u] = [clean(e[0], 24) || 'Ẩn danh', colorOf({ c: e[1] }), Math.min(81, Math.max(0, e[2] | 0)), Math.min(9999, Math.max(0, e[3] | 0)), +e[4] || 0, clampInt(e[5], 0, 400), clampInt(e[6], 0, 81)];
+  }
+  return out;
+}
+function restore(g) {
+  if (!g || g.code !== P.code) return null;
+  const ok = a => Array.isArray(a) && a.length === 81;
+  if (!ok(g.val) || !ok(g.ver) || !ok(g.notes)) return null;
+  const st = freshState();
+  for (let i = 0; i < 81; i++) {
+    if (P.givens[i]) continue;
+    const v = g.val[i] | 0;
+    st.val[i] = v >= 0 && v <= 9 ? v : 0;
+    st.ver[i] = Math.max(0, Math.floor(+g.ver[i]) || 0);
+    st.notes[i] = (g.notes[i] | 0) & 511;
+  }
+  st.mis = Math.max(0, g.mis | 0); st.hints = Math.min(HINTS, Math.max(0, g.hints | 0)); st.t = Math.max(0, g.t | 0);
+  st.clock = Math.max(Math.floor(+g.clock) || 0, ...st.ver);
+  st.myOk = Array.isArray(g.ok) ? [...new Set(g.ok.filter(i => Number.isInteger(i) && i >= 0 && i < 81))] : [];
+  st.sc = cleanSc(g.sc);
+  const cb = g.cb || {};
+  st.cb = { n: clampInt(cb.n, 0, 81), at: Number.isFinite(cb.at) ? cb.at : 0, best: clampInt(cb.best, 0, 81), bonus: clampInt(cb.bonus, 0, 400) };
+  const L = g.lv;
+  st.lv = L && LIVES_OPTS.includes(L.n) && Number.isInteger(L.v) && L.v >= 0 && Number.isFinite(L.t) ? { n: L.n, v: L.v, t: L.t } : { n: prefLives(), v: 0, t: +g.at || Date.now() };
+  st.done = st.val.every((v, i) => v === P.solution[i]);
+  return st;
+}
+function snap() {
+  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, at: Date.now() } : null;
+}
+function save() {
+  const g = snap(); if (!g) return;
+  const all = store.get('ks-saves-v1') || {};
+  all[g.code] = g;
+  Object.keys(all).sort((a, b) => (all[b].at || 0) - (all[a].at || 0)).slice(12).forEach(k => delete all[k]);
+  store.set('ks-saves-v1', all); store.set('ks-last', g.code);
+}
+function setHash(code) {
+  if (location.hash.slice(1) === code) return;
+  try { history.replaceState(null, '', '#' + code); } catch (e) { try { location.hash = code; } catch (x) {} }
+}
+
+async function loadCode(code) {
+  const tok = ++loadTok;
+  if (S) save();
+  generating = code[0].toLowerCase();
+  render();
+  const p = await genAsync(generating, parseInt(code.slice(2), 10));
+  if (tok !== loadTok) return;
+  if (!p) { generating = ''; toast('Không tìm thấy đề ' + code); return P ? render() : loadCode(randomCode('c')); }
+  P = p; generating = '';
+  cageOf = new Int16Array(81);
+  P.cages.forEach((c, ci) => c.cells.forEach(i => (cageOf[i] = ci)));
+  heads = new Map(P.cages.map(c => [c.cells[0], c.sum]));
+  cells.forEach((c, i) => { c.firstChild.textContent = heads.has(i) ? heads.get(i) : ''; c._h = null; });
+  segs = computeSegs();
+  const saves = store.get('ks-saves-v1') || {};
+  S = restore(hotGame && hotGame.code === P.code ? hotGame : saves[P.code]) || freshState();
+  hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map();
+  setHash(P.code); save();
+  log(`Mở đề ${P.code} (${LV[P.level].name})`);
+  drawSvg(); syncPeers(); armCombo(); publish(true);
+}
+
+/* ---------- board drawing ---------- */
+function computeSegs() {
+  const p = 0.1, f = (b, s, a, d) => (a ? (d ? b + s * p : b) : b - s * p);
+  const join = L => {
+    L.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const out = [];
+    for (const s of L) { const q = out[out.length - 1]; if (q && Math.abs(q[0] - s[0]) < 1e-9 && s[1] <= q[2] + 1e-9) q[2] = Math.max(q[2], s[2]); else out.push(s.slice()); }
+    return out;
+  };
+  return P.cages.map((cg, ci) => {
+    const In = (r, c) => r >= 0 && r < 9 && c >= 0 && c < 9 && cageOf[r * 9 + c] === ci;
+    const H = [], V = [];
+    for (const i of cg.cells) {
+      const r = ROW[i], c = COL[i];
+      if (!In(r - 1, c)) H.push([r + p, f(c, -1, In(r, c - 1), In(r - 1, c - 1)), f(c + 1, 1, In(r, c + 1), In(r - 1, c + 1))]);
+      if (!In(r + 1, c)) H.push([r + 1 - p, f(c, -1, In(r, c - 1), In(r + 1, c - 1)), f(c + 1, 1, In(r, c + 1), In(r + 1, c + 1))]);
+      if (!In(r, c - 1)) V.push([c + p, f(r, -1, In(r - 1, c), In(r - 1, c - 1)), f(r + 1, 1, In(r + 1, c), In(r + 1, c - 1))]);
+      if (!In(r, c + 1)) V.push([c + 1 - p, f(r, -1, In(r - 1, c), In(r - 1, c + 1)), f(r + 1, 1, In(r + 1, c), In(r + 1, c + 1))]);
+    }
+    return { H: join(H), V: join(V) };
+  });
+}
+function drawSvg() {
+  const W = boardEl.clientWidth; if (!W) return;
+  const C = W / 9, q = v => (v * C).toFixed(1);
+  boardEl.style.setProperty('--cell', C + 'px');
+  let g1 = '', g3 = '';
+  for (let k = 1; k < 9; k++) { const x = q(k), s = `M${x} 0V${W}M0 ${x}H${W}`; if (k % 3) g1 += s; else g3 += s; }
+  const dash = `${(C * 0.09).toFixed(1)} ${(C * 0.065).toFixed(1)}`;
+  const paths = P ? segs.map(sg => {
+    let d = '';
+    for (const [y, x1, x2] of sg.H) d += `M${q(x1)} ${q(y)}H${q(x2)}`;
+    for (const [x, y1, y2] of sg.V) d += `M${q(x)} ${q(y1)}V${q(y2)}`;
+    return `<path class="cage" d="${d}" stroke-dasharray="${dash}"/>`;
+  }).join('') : '';
+  svg.setAttribute('viewBox', `0 0 ${W} ${W}`);
+  svg.innerHTML = `<path class="g1" d="${g1}"/><path class="g3" d="${g3}"/>${paths}`;
+  cagePaths = [...svg.querySelectorAll('.cage')];
+  markCage();
+}
+function markCage() { const sc = S && S.sel >= 0 ? cageOf[S.sel] : -1; cagePaths.forEach((p, ci) => p.classList.toggle('on', ci === sc)); }
+function fit() {
+  const st = $('#stage'), bb = $('#bb'), ct = $('#ctrls');
+  const phone = innerWidth < 760;
+  const W = st.clientWidth - (phone ? 24 : 40);
+  const size = Math.floor(Math.max(240, phone ? W : Math.min(W, st.clientHeight - 32 - ct.offsetHeight - 12, 760)));
+  if (bb._s !== size) { bb._s = size; bb.style.width = size + 'px'; ct.style.width = size + 'px'; }
+}
+
+/* ---------- rendering ---------- */
+const filled = () => (S && P ? S.val.reduce((n, v, i) => n + (v && v === P.solution[i] ? 1 : 0), 0) : 0);
+const colorOf = p => { const c = p && p.c; return Number.isInteger(c) && c >= 0 && c < COLORS.length ? c : 0; };
+const nameOf = p => clean(p && p.n, 24) || 'Ẩn danh';
+const mates = () => (P ? [...peerMap].filter(([, x]) => x.p && x.p.code === P.code) : []);
+
+function cellHTML(i) {
+  const v = S.val[i];
+  if (v) return `<b class="v">${v}</b>`;
+  const m = S.notes[i];
+  if (!m) return '';
+  let s = '<div class="nt">';
+  for (let d = 1; d <= 9; d++) s += `<i>${(m >> (d - 1)) & 1 ? d : ''}</i>`;
+  return s + '</div>';
+}
+function render() {
+  renderVeil();
+  if (!P || !S) return;
+  const sel = S.sel, sv = sel >= 0 ? S.val[sel] : 0;
+  const marks = new Map();
+  for (const [, x] of mates()) { const s = x.p.s; if (Number.isInteger(s) && s >= 0 && s < 81 && !marks.has(s)) marks.set(s, x.p); }
+  const clash = new Set();
+  for (let i = 0; i < 81; i++) {
+    const v = S.val[i]; if (!v) continue;
+    if (KS.PEERS[i].some(j => S.val[j] === v) || P.cages[cageOf[i]].cells.some(j => j !== i && S.val[j] === v)) clash.add(i);
+  }
+  for (let i = 0; i < 81; i++) {
+    const c = cells[i], v = S.val[i], g = P.givens[i] > 0, pm = marks.get(i);
+    let k = 'cell';
+    if (g) k += ' given';
+    if (i === sel) k += ' sel';
+    else if (sel >= 0 && (ROW[i] === ROW[sel] || COL[i] === COL[sel] || BOX[i] === BOX[sel])) k += ' hl';
+    if (v && sv && v === sv && i !== sel) k += ' same';
+    if (v && !g && v !== P.solution[i]) k += ' err';
+    if (clash.has(i)) k += ' clash';
+    if (heads.has(i)) k += ' head';
+    if (pm) k += ' peer' + (ROW[i] === 0 ? ' fb' : '');
+    if (c.className !== k) c.className = k;
+    if (pm) { c.style.setProperty('--pc', COLORS[colorOf(pm)]); c.lastChild.textContent = nameOf(pm); }
+    const h = cellHTML(i);
+    if (c._h !== h) { c._h = h; c.children[1].innerHTML = h; }
+  }
+  markCage();
+  const cnt = Array(10).fill(0);
+  for (let i = 0; i < 81; i++) if (S.val[i] && S.val[i] === P.solution[i]) cnt[S.val[i]]++;
+  padBtns.forEach((b, k) => { const left = 9 - cnt[k + 1]; b.lastChild.textContent = left ? String(left) : ''; b.classList.toggle('full', !left); });
+  $('#pad').classList.toggle('notes', noteMode);
+  $('#noteBtn').setAttribute('aria-pressed', String(noteMode));
+  $('#hintLeft').textContent = HINTS - S.hints;
+  $('#hintBtn').disabled = S.hints >= HINTS;
+  const lvSlug = norm(LV[P.level].name).replace(/\s+/g, '-');
+  $('#tabIcon').outerHTML = icon(LVCOL[P.level]).replace('<svg class="fi"', '<svg class="fi" id="tabIcon"');
+  $('#tabName').textContent = P.code + '.sudoku';
+  const cg = sel >= 0 ? P.cages[cageOf[sel]] : null;
+  const cr = $('#crumbs');
+  cr.replaceChildren(el('span', '', 'killer-sudoku'), el('span', '', '›'), el('span', '', lvSlug), el('span', '', '›'), el('b', '', P.code + '.sudoku'));
+  if (cg) cr.append(el('span', '', '›'), el('span', '', `${cellName(sel)} · lồng ${cg.sum} (${cg.cells.length} ô)`));
+  $('#cmdText').textContent = `killer-sudoku — ${P.code}`;
+  $('#stCodeText').textContent = P.code;
+  const lvN = S.lv.n, left = lvN ? Math.max(0, lvN - S.mis) : 0;
+  $('#stMis').textContent = lvN ? (left ? `${left}/${lvN}` : 'Hết mạng') : '∞';
+  $('#stLives').classList.toggle('dead', !!lvN && !left);
+  if (document.activeElement !== $('#livesSel')) $('#livesSel').value = String(lvN);
+  $('#ctrls').classList.toggle('dead', iOut());
+  $('#stHint').textContent = `${S.hints}/${HINTS}`;
+  $('#stPos').textContent = sel >= 0 ? `H ${ROW[sel] + 1}, C ${COL[sel] + 1}` : '';
+  $('#stNote').textContent = noteMode ? 'Ghi chú: bật' : 'Ghi chú: tắt';
+  $('#stLv').textContent = LV[P.level].name;
+  $('#time').textContent = fmt(S.t);
+  document.querySelectorAll('#levels .row').forEach(b => b.classList.toggle('on', b.dataset.l === P.level));
+  renderCombo(); renderHelper(); renderSide(); renderLive();
+}
+function renderVeil() {
+  let h = '';
+  if (generating) h = generating === 'r' ? '<div class="vc"><h3>Đang mở đề riêng…</h3></div>' : `<div class="vc"><h3>Đang tạo đề ${LV[generating].name}…</h3><p>Mỗi đề có đúng một lời giải.</p></div>`;
+  else if (!S) h = '<div class="vc"><h3>Đang mở…</h3></div>';
+  else if (S.done && !S.look) {
+    const best = (store.get('ks-best-v1') || {})[recKey()];
+    const rows = standings();
+    if (rows.length > 1) h = `<div class="vc"><h3>Cả nhóm đã giải xong!</h3><p>${LV[P.level].name} · ${P.code} · ${fmt(S.t)} · ${rows.reduce((n, r) => n + r.bad, 0)} lỗi cả nhóm</p>${rankHTML(rows)}
+      <div class="btns"><button type="button" class="btn" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
+    else h = `<div class="vc"><h3>Hoàn thành!</h3><p>${LV[P.level].name} · ${P.code}${S.rec ? ' · kỷ lục mới' : ''}</p>
+      <div class="stats"><div><b>${fmt(S.t)}</b><span>Thời gian</span></div><div><b>${S.myOk.length - S.mis + S.cb.bonus}</b><span>Điểm</span></div><div><b>x${S.cb.best}</b><span>Combo cao nhất</span></div><div><b>${S.mis}</b><span>Lỗi</span></div><div><b>${S.hints}</b><span>Gợi ý</span></div>${best != null ? `<div><b>${fmt(best)}</b><span>Kỷ lục</span></div>` : ''}</div>
+      <div class="btns"><button type="button" class="btn" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
+  } else if (teamOut() && !S.look) {
+    const rows = standings();
+    h = `<div class="vc"><h3>${rows.length > 1 ? 'Cả nhóm đã hết mạng' : 'Hết ' + livesText(S.lv.n)}</h3><p>${LV[P.level].name} · ${P.code} · ${fmt(S.t)} · đã đúng ${filled()}/81 ô</p>${rows.length > 1 ? rankHTML(rows) : ''}
+      <div class="btns"><button type="button" class="btn" data-act="restart">Làm lại đề</button><button type="button" class="btn sec2" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
+  } else if (iOut() && !S.watch && !S.look) {
+    h = `<div class="vc"><h3>Bạn đã hết ${livesText(S.lv.n)}</h3><p>Bạn vẫn xem bàn, theo dõi bảng xếp hạng và chat được. Cả nhóm giải tiếp.</p><div class="btns"><button type="button" class="btn" data-act="watch">Xem tiếp</button><button type="button" class="btn sec2" data-act="new">Đề mới</button></div></div>`;
+  } else if (S.paused) {
+    h = `<div class="vc"><h3>Tạm dừng</h3><p>${LV[P.level].name} · ${fmt(S.t)}</p><div class="btns"><button type="button" class="btn" data-act="resume">Tiếp tục</button></div></div>`;
+  }
+  veil.hidden = !h;
+  if (veil._h !== h) { veil._h = h; veil.innerHTML = h; }
+}
+function rankHTML(rows) {
+  const maxOk = Math.max(...rows.map(r => r.ok)), maxBad = Math.max(...rows.map(r => r.bad));
+  const top = (v, m) => (v && v === m ? `<span class="top">${v}</span>` : String(v));
+  return `<table class="rt"><thead><tr><th>#</th><th>Người chơi</th><th>Đúng</th><th>Sai</th><th>Combo</th><th>Điểm</th></tr></thead><tbody>${rows.slice(0, 8).map(r => `<tr${r.me ? ' class="me"' : ''}><td>${r.rk}</td><td><span class="dot" style="background:${COLORS[r.c]}"></span>${esc(r.n)}${r.me ? ' (bạn)' : ''}${isOut(r.bad) ? '<span class="tag">hết mạng</span>' : ''}</td><td class="ok">${top(r.ok, maxOk)}</td><td class="bad">${top(r.bad, maxBad)}</td><td class="cb">+${r.bonus}${r.best >= 2 ? ` <small>x${r.best}</small>` : ''}</td><td class="pts">${r.pts}</td></tr>`).join('')}</tbody></table>
+      <p class="hl">${highlights(rows, true).join('<br>')}</p>`;
+}
+function pop(i, text, cls, color) {
+  const C = boardEl.clientWidth / 9; if (!C) return;
+  const d = el('div', 'pop' + (cls ? ' ' + cls : ''), text);
+  d.style.left = (COL[i] + 0.5) * C + 'px'; d.style.top = (ROW[i] + 0.6) * C + 'px';
+  if (color) d.style.color = color;
+  boardEl.append(d);
+  const kill = () => d.remove(); d.addEventListener('animationend', kill); setTimeout(kill, 1600);
+}
+function renderCombo() {
+  const box = $('#combo'), n = S && !S.done && !iOut() ? myCombo() : 0, k = n ? n + ':' + S.cb.at : 'idle';
+  if (box._k === k) return;
+  box._k = k;
+  box.classList.toggle('on', !!n); box.classList.toggle('hot', n >= 2);
+  if (!n) return box.replaceChildren(el('span', '', `Combo: điền đúng liên tiếp, mỗi ô cách nhau dưới ${COMBO_MS / 1000} giây để được thưởng điểm`));
+  const bar = el('i'); bar.style.setProperty('--d', Math.max(0, COMBO_MS - (Date.now() - S.cb.at)) + 'ms');
+  box.replaceChildren(el('b', '', 'x' + n), el('span', '', n >= 2 ? 'Combo!' : 'Combo'), el('span', 'cbn', `ô đúng tiếp theo +${1 + comboBonus(n + 1)}`), bar);
+}
+function renderHelper() {
+  const i = S.sel, box = $('#combos');
+  if (i < 0) { $('#helpTitle').textContent = 'Chưa chọn ô'; box.innerHTML = ''; $('#must').textContent = ''; return; }
+  const cg = P.cages[cageOf[i]], k = cg.cells.length;
+  let placed = 0;
+  cg.cells.forEach(j => { if (S.val[j]) placed |= 1 << (S.val[j] - 1); });
+  const list = KS.COMBOS[k][cg.sum] || [];
+  const digits = m => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => (m >> (d - 1)) & 1);
+  let must = 511, live = 0;
+  box.innerHTML = list.map(m => { const ok = (m & placed) === placed; if (ok) { must &= m; live++; } return `<span class="combo${ok ? '' : ' off'}">${digits(m).join('')}</span>`; }).join('');
+  $('#helpTitle').textContent = `Lồng ${cg.sum} · ${k} ô · ${live} bộ còn hợp`;
+  const req = live ? digits(must & ~placed) : [];
+  $('#must').textContent = req.length ? 'chắc chắn có: ' + req.join(', ') : '';
+}
+function renderSide() {
+  const mine = $('#mine'), key = P.code;
+  if (mine._k !== key) {
+    mine._k = key;
+    mine.replaceChildren(...Object.keys(KS.CUSTOM).map(n => {
+      const d = KS.CUSTOM[n], b = el('button', 'row' + (P.code === 'R-' + n ? ' on' : ''));
+      b.type = 'button'; b.dataset.code = 'R-' + n;
+      b.insertAdjacentHTML('beforeend', icon(LVCOL.r));
+      b.append(el('span', 'nm', 'R-' + n + '.sudoku'), el('span', 'ds', d.note));
+      return b;
+    }));
+  }
+  const all = store.get('ks-saves-v1') || {};
+  const list = Object.values(all).filter(g => g && typeof g.code === 'string' && parseCode(g.code)).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 8);
+  const rk = JSON.stringify(list.map(g => [g.code, g.code === P.code ? S.val.filter(Boolean).length : (g.val || []).filter(Boolean).length, g.done, g.code === P.code]));
+  const rc = $('#recent');
+  if (rc._k === rk) return;
+  rc._k = rk;
+  $('#recentCnt').textContent = list.length || '';
+  rc.replaceChildren(...list.map(g => {
+    const cur = g.code === P.code, n = cur ? S.val.filter(Boolean).length : (g.val || []).filter(Boolean).length;
+    const b = el('button', 'row' + (cur ? ' on' : '')); b.type = 'button'; b.dataset.code = g.code;
+    b.insertAdjacentHTML('beforeend', icon(LVCOL[g.code[0].toLowerCase()]));
+    b.append(el('span', 'nm', g.code + '.sudoku'), el('span', 'ds', (cur ? S.done : g.done) ? 'đã giải xong' : `${n}/81 ô`));
+    return b;
+  }));
+}
+function renderLive() {
+  const ms = mates();
+  const conn = $('#conn');
+  let text = 'Đang kết nối…', cls = '';
+  let msg = '';
+  if (net.mode === 'claude' && net.ok) { text = 'Trực tuyến'; cls = 'ok'; }
+  else if (net.mode === 'claude' && net.why === 'denied') { text = 'Không vào được'; cls = 'bad'; msg = 'Trên claude.ai chỉ người cùng tổ chức với chủ trang, hoặc được mời qua nút Share và đã đăng nhập, mới vào được phòng giải chung. Người mở liên kết công khai chỉ xem và chơi một mình.' + (MIRROR ? ' Mở bản giải chung để chơi cùng mọi người.' : ''); }
+  else if (net.mode === 'mqtt') { const on = clients.some(c => c.connected); text = on ? 'Trực tuyến' : 'Đang kết nối lại…'; cls = on ? 'ok' : ''; }
+  else if (net.mode === 'off') { text = 'Ngoại tuyến'; cls = 'bad'; msg = 'Không tải được thư viện kết nối, đang chơi một mình.'; }
+  if (!msg) msg = ms.length ? `${ms.length + 1} người đang giải chung, bàn đã đúng ${filled()}/81 ô. Số ai điền cũng hiện ngay cho cả nhóm.` : 'Gửi liên kết hoặc mã đề cho bạn bè. Ai mở cùng mã sẽ giải chung bàn này với bạn.';
+  conn.className = 'conn ' + cls; $('#connText').textContent = text; $('#liveMsg').textContent = msg;
+  const online = cls === 'ok';
+  $('#stRemote').classList.toggle('off', !online);
+  $('#stRemoteText').textContent = online ? (ms.length ? `Giải chung · ${ms.length + 1} người` : 'Giải chung · một mình') : 'Giải chung · ' + text.toLowerCase();
+  $('#actBdg').textContent = ms.length ? String(ms.length + 1) : '';
+  $('#codeOut').textContent = P ? P.code : '…';
+  $('#swatch').style.background = COLORS[me.c];
+  $('#ppCnt').textContent = String(ms.length + 1);
+  renderRank(ms);
+  const away = [...peerMap.values()].map(x => ({ n: nameOf(x.p), c: colorOf(x.p), code: parseCode(x.p && x.p.code) })).filter(x => x.code && (!P || x.code !== P.code));
+  const ak = JSON.stringify(away), aw = $('#away');
+  $('#awaySec').hidden = !away.length;
+  $('#awayCnt').textContent = away.length || '';
+  if (aw._k !== ak) {
+    aw._k = ak;
+    aw.replaceChildren(...away.map(x => {
+      const row = el('div', 'pp'), av = el('span', 'av', x.n.charAt(0).toUpperCase()); av.style.background = COLORS[x.c];
+      const tx = el('span', 'nm', x.n); tx.append(el('span', 'sub', `${x.code} · ${LV[x.code[0].toLowerCase()].name}`));
+      const b = el('button', 'btn', 'Vào cùng'); b.type = 'button'; b.dataset.code = x.code; b.style.marginLeft = 'auto';
+      row.append(av, tx, b); return row;
+    }));
+  }
+  renderBar();
+}
+/* ranking: a correct digit in a new cell is +1, a wrong digit is -1; hints score nothing */
+// who did best and worst; ties list every name
+function highlights(rows, html) {
+  const nm = r => (html ? `<b>${esc(r.n)}</b>` : r.n), who = (k, m) => rows.filter(r => r[k] === m).map(nm).join(', ');
+  const mOk = Math.max(...rows.map(r => r.ok)), mBad = Math.max(...rows.map(r => r.bad)), mBest = Math.max(...rows.map(r => r.best));
+  return [mOk && `Đúng nhiều nhất: ${who('ok', mOk)} (${mOk} ô)`, mBad && `Sai nhiều nhất: ${who('bad', mBad)} (${mBad} lần)`, mBest >= 2 && `Combo cao nhất: ${who('best', mBest)} (x${mBest})`].filter(Boolean);
+}
+function standings() {
+  if (!P || !S) return [];
+  const ms = mates(), on = new Set(ms.map(([, x]) => x.p.u)), onNames = new Set(ms.map(([, x]) => nameOf(x.p)));
+  const rows = [{ u: uid, n: me.n, c: me.c, ok: S.myOk.length, bad: S.mis, bonus: S.cb.bonus, best: S.cb.best, cur: myCombo(), me: true, on: true }];
+  // a player who left and came back in a new tab shows up once, under the new tab
+  for (const [u, e] of Object.entries(S.sc)) if (u !== uid && (on.has(u) || !onNames.has(e[0]))) rows.push({ u, n: e[0], c: e[1], ok: e[2], bad: e[3], bonus: e[5] || 0, best: e[6] || 0, cur: on.has(u) ? liveCombo.get(u) || 0 : 0, on: on.has(u) });
+  for (const r of rows) r.pts = r.ok - r.bad + r.bonus;
+  rows.sort((a, b) => b.pts - a.pts || b.ok - a.ok || a.bad - b.bad || b.on - a.on);
+  rows.forEach((r, k) => { const q = rows[k - 1]; r.rk = q && q.pts === r.pts && q.ok === r.ok && q.bad === r.bad ? q.rk : k + 1; });
+  return rows;
+}
+function renderRank(ms) {
+  const rows = standings(), where = new Map(), multi = rows.length > 1;
+  for (const [, x] of ms) if (typeof x.p.u === 'string') where.set(x.p.u, x.p.s);
+  const maxOk = multi ? Math.max(...rows.map(r => r.ok)) : 0, maxBad = multi ? Math.max(...rows.map(r => r.bad)) : 0;
+  const pe = $('#people'), key = JSON.stringify([S.lv.n, rows.map(r => [r.u, r.n, r.c, r.ok, r.bad, r.bonus, r.cur, r.rk, r.on, r.me ? S.sel : where.get(r.u)]), maxOk, maxBad]);
+  if (pe._k !== key) {
+    pe._k = key;
+    const hd = el('div', 'rkr hd');
+    hd.append(el('span', 'rk', '#'), el('span', 'nm', 'Người chơi'), el('span', 'num', 'Đúng'), el('span', 'num', 'Sai'), el('span', 'num', 'Điểm'));
+    hd.lastChild.title = 'Điểm = đúng − sai + thưởng combo (số nhỏ màu cam)';
+    pe.replaceChildren(hd, ...rows.map(r => {
+      const row = el('div', 'rkr' + (multi && r.rk === 1 ? ' r1' : '') + (r.on ? '' : ' off'));
+      const av = el('span', 'av', (r.n.charAt(0) || '?').toUpperCase()); av.style.background = COLORS[r.c];
+      const tx = el('span', 'nm', r.n + (r.me ? ' (bạn)' : '')), at = r.me ? S.sel : where.get(r.u), sub = el('span', 'sub');
+      if (r.cur >= 2) tx.append(el('span', 'cbx', 'x' + r.cur));
+      const pts = el('span', 'num pts', String(r.pts));
+      if (r.bonus) { pts.append(el('small', 'cbs', '+' + r.bonus)); pts.title = `Gồm +${r.bonus} điểm thưởng combo`; }
+      const n = S.lv.n, left = n ? Math.max(0, n - r.bad) : 0;
+      if (n && !left) sub.append(el('b', 'dead', 'hết mạng'));
+      else if (n && n <= 5) { const hs = el('span', 'hs'); for (let k = 0; k < n; k++) hs.append(el('i', k < left ? '' : 'x', '♥')); sub.append(hs); }
+      else if (n) sub.append(el('span', 'hs', `♥ ${left}/${n}`));
+      const pos = !r.on ? 'đã rời' : Number.isInteger(at) && at >= 0 && at < 81 ? cellName(at) : '';
+      if (pos) sub.append((sub.childNodes.length ? ' · ' : '') + pos);
+      if (sub.childNodes.length) tx.append(sub);
+      row.append(el('span', 'rk', String(r.rk)), av, tx,
+        el('span', 'num ok' + (multi && r.ok && r.ok === maxOk ? ' top' : ''), String(r.ok)),
+        el('span', 'num bad' + (multi && r.bad && r.bad === maxBad ? ' top' : ''), String(r.bad)),
+        pts);
+      return row;
+    }));
+  }
+  $('#rankNote').textContent = multi ? highlights(rows).join(' · ') : 'Điền đúng ô mới +1 điểm, sai −1 điểm và mất 1 mạng, gợi ý không tính. Combo cộng thêm điểm. Có người cùng giải thì bảng cập nhật ngay.';
+  $('#stRank').hidden = !multi;
+  if (multi) $('#stRankText').textContent = `Hạng ${rows.find(r => r.me).rk}/${rows.length}`;
+}
+/* notice above the board: why joining failed, or who is solving another puzzle right now */
+const barOff = new Set();
+function renderBar() {
+  const bar = $('#bar'), denied = net.mode === 'claude' && net.why === 'denied';
+  let key = '', text = '', act = null;
+  if (P && window.claude && MIRROR && !barOff.has('mirror')) {
+    key = 'mirror';
+    text = denied ? 'Người ngoài tổ chức không giải chung được trên claude.ai. Bản giải chung thì ai có liên kết cũng vào được.' : 'Muốn rủ người ngoài tổ chức? Bản giải chung thì ai có liên kết cũng vào được.';
+    act = { t: 'Mở bản giải chung', href: MIRROR + '#' + P.code };
+  } else if (denied && !barOff.has('denied')) {
+    key = 'denied';
+    text = 'Không vào được phòng giải chung: claude.ai chỉ cho người được mời qua Share (đã đăng nhập) hoặc cùng tổ chức vào. Liên kết công khai chỉ chơi một mình.';
+  } else if (P && S && (!mates().length || S.done)) {
+    const by = new Map();
+    for (const x of peerMap.values()) { const c = parseCode(x.p && x.p.code); if (c && c !== P.code) by.set(c, (by.get(c) || []).concat(nameOf(x.p))); }
+    let best = null;
+    for (const [c, ns] of by) if (!barOff.has('join:' + c) && (!best || ns.length > best[1].length)) best = [c, ns];
+    if (best) {
+      const [c, ns] = best;
+      key = 'join:' + c;
+      text = `${ns[0]}${ns.length > 1 ? ` và ${ns.length - 1} người nữa` : ''} đang giải đề ${c} (${LV[c[0].toLowerCase()].name}).`;
+      act = { t: 'Vào giải cùng', code: c };
+    }
+  }
+  const k = JSON.stringify([key, text, act && (act.href || act.code)]);
+  if (bar._k === k) return;
+  bar._k = k; bar.dataset.key = key; bar.hidden = !key;
+  bar.classList.toggle('warn', key === 'denied' || (key === 'mirror' && denied));
+  if (!key) return;
+  $('#barText').textContent = text;
+  const btns = [];
+  if (act && act.href) { const a = el('a', 'btn', act.t); a.href = act.href; a.target = '_blank'; a.rel = 'noopener'; btns.push(a); }
+  else if (act) { const b = el('button', 'btn', act.t); b.type = 'button'; b.dataset.code = act.code; btns.push(b); }
+  const x = el('button', 'bx', '×'); x.type = 'button'; x.dataset.x = '1'; x.title = 'Ẩn thông báo'; x.setAttribute('aria-label', 'Ẩn thông báo');
+  btns.push(x);
+  $('#barBtns').replaceChildren(...btns);
+}
+function log(text, color, who) {
+  const d = new Date(), tm = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':');
+  logs.push({ tm, text, color, who });
+  if (logs.length > 120) logs.shift();
+  const box = $('#log'), bottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 6;
+  box.replaceChildren(...logs.map(l => {
+    const r = el('div');
+    r.append(el('span', 'tm', `[${l.tm}] `));
+    if (l.who) { const w = el('span', 'who', l.who + ': '); if (l.color) w.style.color = l.color; r.append(w, el('span', '', l.text)); }
+    else { const s = el('span', '', l.text); if (l.color) s.style.color = l.color; r.append(s); }
+    return r;
+  }));
+  if (bottom || who === me.n) box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- moves ---------- */
+const ready = () => P && S && !generating && !S.paused && !S.done;
+function canAct() {
+  if (!ready()) return false;
+  if (iOut()) { toast(`Bạn đã hết ${livesText(S.lv.n)}: chỉ xem và chat được`); return false; }
+  return true;
+}
+const recKey = () => (P.level === 'r' ? P.code : P.level);
+// a cell holding its correct digit is locked for everyone until the board is restarted
+const isLocked = i => S.val[i] > 0 && S.val[i] === P.solution[i];
+const placed = d => S.val.reduce((n, v, i) => n + (v === d && isLocked(i) ? 1 : 0), 0);
+function bump(i, v) { S.clock = Math.max(S.clock, ...S.ver) + 1; S.val[i] = v; S.ver[i] = S.clock; }
+function clearNotes(i, d, keep) {
+  const b = 1 << (d - 1);
+  for (const j of KS.PEERS[i].concat(P.cages[cageOf[i]].cells)) if (j !== i && (S.notes[j] & b)) { if (keep) keep.push([j, S.notes[j]]); S.notes[j] &= ~b; }
+}
+// a restart starts a new round: clean board, scores and chat history stay, the ranking starts again
+function newRound() { Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo() }); }
+function checkWin() {
+  const full = S.val.every((v, i) => v === P.solution[i]);
+  if (full && !S.done) {
+    S.done = true; S.paused = false;
+    const best = store.get('ks-best-v1') || {}, k = recKey();
+    if (best[k] == null || S.t < best[k]) { best[k] = S.t; S.rec = true; store.set('ks-best-v1', best); }
+    log(`Đã giải xong ${P.code} sau ${fmt(S.t)}`, 'var(--ok)');
+    const rows = standings();
+    if (rows.length > 1) rows.slice(0, 8).forEach(r => log(`Hạng ${r.rk}: ${r.n}${r.me ? ' (bạn)' : ''}, ${r.ok} đúng, ${r.bad} sai, +${r.bonus} combo, ${r.pts} điểm`, COLORS[r.c]));
+  } else if (!full && S.done) { S.done = false; S.look = false; }
+}
+function act(i, v, wrong) { S.la = [i, v, wrong ? 1 : 0, ++actSeq + Date.now() % 100000 * 1000]; }
+function after() { checkWin(); checkOver(); armCombo(); save(); publish(); render(); }
+// end the combo when its 15 s run out, and tell the others
+function armCombo() {
+  clearTimeout(cbT);
+  if (!S || !S.cb.n) return;
+  const left = COMBO_MS - (Date.now() - S.cb.at);
+  if (left <= 0) { S.cb.n = 0; publish(); render(); return; }
+  cbT = setTimeout(armCombo, left + 50);
+}
+let wasOver = false;
+function checkOver() {
+  const ov = !!(P && S && !S.done && teamOut());
+  if (ov && !wasOver) log(mates().length ? 'Cả nhóm đã hết mạng. Bấm "Làm lại đề" để chơi lại.' : `Hết ${livesText(S.lv.n)}. Bấm "Làm lại đề" để chơi lại.`, 'var(--err)');
+  wasOver = ov;
+}
+function setLives(n) {
+  if (!P || !S || !LIVES_OPTS.includes(n)) return;
+  store.set('ks-lives', n);
+  if (n === S.lv.n) return;
+  S.lv = { n, v: S.lv.v + 1, t: Date.now() };
+  log(`Bạn đặt số mạng mỗi người: ${livesText(n)}`);
+  toast(`Số mạng mỗi người: ${livesText(n)}`);
+  after();
+}
+function enter(d, asNote) {
+  if (!canAct()) return;
+  const i = S.sel;
+  if (i < 0 || P.givens[i]) return;
+  if (isLocked(i)) { if (S.val[i] !== d) toast(`Ô ${cellName(i)} đã điền đúng, không sửa được nữa`); return; }
+  if (placed(d) >= 9) return toast(`Số ${d} đã điền đúng đủ 9 ô`);
+  if (asNote) {
+    if (S.val[i]) return;
+    S.hist.push({ i, v: 0, n: S.notes[i], cl: [] });
+    S.notes[i] ^= 1 << (d - 1);
+    return after();
+  }
+  if (S.val[i] === d) return;
+  const h = { i, v: S.val[i], n: S.notes[i], cl: [] };
+  bump(i, d); S.notes[i] = 0;
+  const wrong = d !== P.solution[i];
+  if (wrong) {
+    S.mis++;
+    pop(i, myCombo() >= 2 ? '−1 · mất combo' : '−1', 'bad');
+    S.cb.n = 0;
+    if (isOut(S.mis) && !isOut(S.mis - 1)) log(`Bạn đã hết ${livesText(S.lv.n)}: giờ chỉ xem và chat được`, 'var(--err)');
+  } else {
+    clearNotes(i, d, h.cl);
+    if (!S.myOk.includes(i)) {
+      S.myOk.push(i);
+      const n = myCombo() + 1, b = comboBonus(n);
+      S.cb = { n, at: Date.now(), best: Math.max(S.cb.best, n), bonus: S.cb.bonus + b };
+      pop(i, n >= 2 ? `Combo x${n} +${1 + b}` : '+1', n >= 2 ? 'cb' : '');
+      if (milestone(n)) log(`Bạn đạt combo x${n}!`, 'var(--combo)');
+    }
+  }
+  act(i, d, wrong); S.hist.push(h);
+  after();
+}
+function erase() {
+  if (!canAct()) return;
+  const i = S.sel;
+  if (i < 0 || P.givens[i]) return;
+  if (isLocked(i)) return toast(`Ô ${cellName(i)} đã điền đúng, không xoá được`);
+  if (S.val[i]) { S.hist.push({ i, v: S.val[i], n: S.notes[i], cl: [] }); bump(i, 0); act(i, 0); after(); }
+  else if (S.notes[i]) { S.hist.push({ i, v: 0, n: S.notes[i], cl: [] }); S.notes[i] = 0; after(); }
+}
+function undo() {
+  if (!canAct()) return;
+  // steps on a cell that now holds its correct digit (yours or a mate's) can never be undone
+  const top = S.hist[S.hist.length - 1];
+  S.hist = S.hist.filter(x => !isLocked(x.i));
+  if (top && isLocked(top.i)) return toast(`Ô ${cellName(top.i)} đã điền đúng, không hoàn tác được`);
+  const h = S.hist.pop();
+  if (!h) return toast('Chưa có bước nào để hoàn tác');
+  if (S.val[h.i] !== h.v) { bump(h.i, h.v); act(h.i, h.v, h.v && h.v !== P.solution[h.i]); }
+  S.notes[h.i] = h.n;
+  for (let k = h.cl.length - 1; k >= 0; k--) S.notes[h.cl[k][0]] = h.cl[k][1];
+  S.sel = h.i; after();
+}
+function hint() {
+  if (!canAct()) return;
+  if (S.hints >= HINTS) return toast('Đã dùng hết 3 gợi ý của ván này');
+  const need = j => !P.givens[j] && S.val[j] !== P.solution[j];
+  let i = S.sel;
+  if (i < 0 || !need(i)) { const c = []; for (let j = 0; j < 81; j++) if (need(j)) c.push(j); if (!c.length) return; i = c[Math.floor(Math.random() * c.length)]; }
+  S.hints++; bump(i, P.solution[i]); S.notes[i] = 0; clearNotes(i, P.solution[i]); S.sel = i; act(i, P.solution[i]);
+  after();
+}
+function select(i) { if (!S || S.paused) return; S.sel = i; render(); publish(); }
+function toggleNote() { noteMode = !noteMode; render(); }
+function togglePause() { if (!S || S.done || generating) return; S.paused = !S.paused; render(); }
+async function restart() {
+  if (!P || !S || generating) return;
+  const team = mates().length;
+  const yes = await ask('Làm lại đề này?', team ? 'Bàn chung sẽ bị xoá trắng cho cả nhóm đang giải.' : 'Mọi số đã điền, ghi chú, lỗi và thời gian sẽ được xoá.', 'Làm lại');
+  if (!yes) return;
+  for (let i = 0; i < 81; i++) if (!P.givens[i] && S.val[i]) bump(i, 0);
+  newRound(); S.paused = false;
+  act(-1, 0); log('Bạn đã làm lại đề');
+  after();
+}
+
+/* ---------- live solving: shared board over the Claude room or MQTT ---------- */
+function merge(pr) {
+  if (!pr || typeof pr.v !== 'string' || typeof pr.k !== 'string' || !/^[0-9]{81}$/.test(pr.v)) return false;
+  const ks = pr.k.split(',').map(x => parseInt(x, 36));
+  if (ks.length !== 81 || ks.some(x => !Number.isFinite(x) || x < 0 || x > 1e12)) return false;
+  let ch = false;
+  for (let i = 0; i < 81; i++) {
+    if (P.givens[i]) continue;
+    const kv = ks[i], v = +pr.v[i], ok = v > 0 && v === P.solution[i];
+    // equal versions mean two people wrote the cell at the same moment: the correct digit wins, else the larger one
+    if (kv > S.ver[i] || (kv === S.ver[i] && kv > 0 && (ok !== isLocked(i) ? ok : v > S.val[i]))) {
+      if (S.val[i] !== v) { S.val[i] = v; ch = true; if (v && v === P.solution[i]) { S.notes[i] = 0; clearNotes(i, v); } }
+      S.ver[i] = kv;
+    }
+    if (kv > S.clock) S.clock = kv;
+  }
+  return ch;
+}
+function syncPeers() {
+  if (!P || !S) return render();
+  const now = new Map(), msgs = [];
+  let ch = false, sc = false;
+  for (const [id, x] of mates()) {
+    const p = x.p, nm = nameOf(p), col = COLORS[colorOf(p)], cbA = Array.isArray(p.cb) ? p.cb : [], cn = clampInt(cbA[0], 0, 81);
+    now.set(id, nm);
+    if (!inRoom.has(id)) log(`${nm} đã vào giải cùng`, col);
+    const a = p.a;
+    const okA = Array.isArray(a) && a.length === 4 && Number.isInteger(a[0]) && a[0] >= -1 && a[0] < 81 && Number.isInteger(a[1]) && a[1] >= 0 && a[1] <= 9;
+    if (!okA && !lastAct.has(id)) lastAct.set(id, 'none');
+    if (okA) {
+      const key = a.join(',');
+      if (lastAct.has(id) && lastAct.get(id) !== key) {
+        if (a[0] < 0) { newRound(); ch = true; }
+        else if (a[1] && !a[2] && cn >= 2) pop(a[0], `${nm} x${cn}`, 'cb', col);
+        log(a[0] < 0 ? `${nm} làm lại đề: bàn chung được xoá trắng, bảng xếp hạng tính lại từ đầu` : a[1] ? `${nm} điền ${a[1]} vào ${cellName(a[0])}${a[2] ? ' (sai)' : ''}` : `${nm} xoá ${cellName(a[0])}`, col);
+      }
+      lastAct.set(id, key);
+    }
+    // lives setting: the latest change wins; between untouched settings, the oldest game wins
+    const L = p.L;
+    if (Array.isArray(L) && LIVES_OPTS.includes(L[0]) && Number.isInteger(L[1]) && L[1] >= 0 && L[1] <= 1e9 && Number.isFinite(L[2])) {
+      const c = S.lv;
+      if (L[1] > c.v || (L[1] === c.v && (L[2] < c.t || (L[2] === c.t && L[0] > c.n)))) {
+        if (L[0] !== c.n) log(`Số mạng mỗi người: ${livesText(L[0])} (theo ${nm})`, col);
+        S.lv = { n: L[0], v: L[1], t: L[2] }; ch = true;
+      }
+    }
+    // each player reports their own score; keep the last known one, also after they leave
+    if (typeof p.u === 'string' && /^[a-z0-9]{6,16}$/.test(p.u) && p.u !== uid && Number.isInteger(p.ok) && Number.isInteger(p.bad)) {
+      const e = [nm, colorOf(p), Math.min(81, Math.max(0, p.ok)), Math.min(9999, Math.max(0, p.bad)), Date.now(), clampInt(cbA[2], 0, 400), clampInt(cbA[1], 0, 81)], o = S.sc[p.u];
+      if (!o || [0, 1, 2, 3, 5, 6].some(k => o[k] !== e[k])) sc = true;
+      if (cn > (liveCombo.get(p.u) || 0) && milestone(cn)) log(`${nm} đạt combo x${cn}!`, col);
+      liveCombo.set(p.u, cn);
+      if (o && !isOut(o[3]) && isOut(e[3])) log(`${nm} đã hết mạng`, 'var(--err)');
+      S.sc[p.u] = e;
+    }
+    // chat: each player keeps their last few messages in their shared state; show the ones not seen yet
+    const seen = seenMsg.get(id);
+    let top = seen || 0;
+    if (Array.isArray(p.m)) for (const q of p.m.slice(-5)) {
+      if (!Array.isArray(q) || !Number.isFinite(q[0]) || typeof q[1] !== 'string') continue;
+      const txt = clean(q[1], 140);
+      if (!txt || q[0] <= (seen || 0) || (seen === undefined && Date.now() - q[0] > 1800000)) continue;
+      msgs.push([q[0], nm, col, txt]); top = Math.max(top, q[0]);
+    }
+    seenMsg.set(id, top);
+    ch = merge(p) || ch;
+  }
+  for (const [id, nm] of inRoom) if (!now.has(id)) log(`${nm} đã rời đề này`);
+  inRoom = now;
+  if (msgs.length) {
+    msgs.sort((a, b) => a[0] - b[0]);
+    for (const [, nm, col, txt] of msgs) log(txt, col, nm);
+    const last = msgs[msgs.length - 1];
+    if (!inView($('#log'))) toast(`${last[1]}: ${last[3]}`);
+  }
+  if (ch) { checkWin(); save(); publish(); } else if (sc) save();
+  checkOver();
+  render();
+}
+function presenceObj() {
+  const p = { n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], m: chat.length ? chat.slice() : null };
+  // the Claude room caps each person's state at 4 KiB: drop the oldest chat lines first
+  while (p.m && new TextEncoder().encode(JSON.stringify(p)).length > 3800) p.m = p.m.length > 1 ? p.m.slice(1) : null;
+  return p;
+}
+function publish(force) {
+  if (pubT) return;
+  pubT = setTimeout(() => {
+    pubT = 0;
+    if (!P || !S || generating) return;
+    const p = presenceObj();
+    if (room) room.presence(p).catch(() => {});
+    if (clients.length) mqSend({ t: 's', p });
+  }, force ? 10 : 90);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function connect() {
+  const has = () => window.claude && typeof window.claude.use === 'function';
+  // claude.ai blocks outside connections, so a page served there waits for its room instead of trying MQTT
+  for (let k = 0; k < (claudeHost ? 100 : 15) && !has(); k++) await sleep(200);
+  if (has()) return connectClaude();
+  if (claudeHost) { net = { mode: 'claude', ok: false, why: 'denied' }; return renderLive(); }
+  return connectMqtt();
+}
+async function connectClaude() {
+  net = { mode: 'claude', ok: false, why: '' }; renderLive();
+  let r = null;
+  try { r = await window.claude.use('room'); } catch (e) { r = null; }
+  if (!r) { net.why = 'denied'; renderLive(); return; }
+  room = r; net.ok = true;
+  const pull = () => {
+    const m = new Map();
+    for (const p of room.peers()) if (!p.sameTab && p.kind !== 'agent' && p.presence) m.set(p.peer, { p: p.presence, at: p.updatedAt });
+    peerMap = m; syncPeers();
+  };
+  room.onPeers(pull, () => { room = null; net = { mode: 'claude', ok: false, why: 'denied' }; peerMap = new Map(); syncPeers(); });
+  if (typeof room.onConnection === 'function') room.onConnection(c => { net.ok = !!c || net.ok; renderLive(); });
+  log('Đã kết nối phòng giải chung');
+  publish(true); renderLive();
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+}
+function mqSend(o) {
+  const s = JSON.stringify(Object.assign({ id: myId }, o));
+  for (const c of clients) if (c.connected) c.publish(NS, s, { qos: 0 });
+}
+function onMq(buf) {
+  if (!buf || buf.length > 6000) return;
+  let m;
+  try { m = JSON.parse(typeof buf === 'string' ? buf : new TextDecoder().decode(buf)); } catch (e) { return; }
+  if (!m || typeof m.id !== 'string' || m.id === myId || m.id.length > 24) return;
+  if (m.t === 'bye') { if (peerMap.delete(m.id)) syncPeers(); return; }
+  if (m.t === 'hello') { publish(true); return; }
+  if (m.t === 's' && m.p && typeof m.p === 'object' && !Array.isArray(m.p)) { peerMap.set(m.id, { p: m.p, at: Date.now() }); syncPeers(); }
+}
+async function connectMqtt() {
+  net = { mode: 'mqtt', ok: false, why: '' }; renderLive();
+  try { if (!window.mqtt) await loadScript('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js'); } catch (e) { net = { mode: 'off', ok: false, why: 'lib' }; renderLive(); return; }
+  const will = { topic: NS, payload: JSON.stringify({ id: myId, t: 'bye' }), qos: 0, retain: false };
+  let first = true;
+  clients = BROKERS.map(url => {
+    const c = window.mqtt.connect(url, { clientId: 'ks_' + myId + '_' + Math.random().toString(36).slice(2, 6), keepalive: 30, reconnectPeriod: 4000, connectTimeout: 10000, clean: true, will });
+    c.on('connect', () => {
+      c.subscribe(NS, { qos: 0 }, () => { mqSend({ t: 'hello' }); publish(true); });
+      if (first) { first = false; log('Đã kết nối kênh giải chung'); }
+      renderLive();
+    });
+    c.on('close', () => renderLive());
+    c.on('error', () => {});
+    c.on('message', (t, b) => onMq(b));
+    return c;
+  });
+  setInterval(() => {
+    publish(true);
+    const old = Date.now() - 35000;
+    let gone = false;
+    for (const [id, x] of peerMap) if (x.at < old) { peerMap.delete(id); gone = true; }
+    if (gone) syncPeers();
+  }, 10000);
+  addEventListener('pagehide', () => mqSend({ t: 'bye' }));
+}
+
+/* ---------- small UI pieces ---------- */
+let toastT = 0;
+function toast(t) { $('#toastText').textContent = t; $('#toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('show'), 2600); }
+function ask(title, text, ok) {
+  return new Promise(res => {
+    const m = $('#dlg');
+    $('#dTitle').textContent = title; $('#dText').textContent = text; m.querySelector('[data-ok]').textContent = ok;
+    m.hidden = false; m.querySelector('[data-ok]').focus();
+    const done = v => { m.hidden = true; m.onclick = null; document.removeEventListener('keydown', key, true); res(v); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    m.onclick = e => { if (e.target.closest('[data-ok]')) done(true); else if (e.target.closest('[data-no]') || e.target === m) done(false); };
+    document.addEventListener('keydown', key, true);
+  });
+}
+function inviteLink() { return (MIRROR || (window.claude ? ARTIFACT : location.href.split('#')[0])) + '#' + P.code; }
+function copy(text, ok) { try { navigator.clipboard.writeText(text).then(() => toast(ok), () => toast(text)); } catch (e) { toast(text); } }
+const copyCode = () => P && copy(P.code, `Đã chép mã ${P.code}`);
+const copyLink = () => P && copy(inviteLink(), 'Đã chép liên kết mời vào đề ' + P.code);
+const wide = () => innerWidth >= 1200, mid = () => innerWidth >= 760 && innerWidth < 1200;
+const B = document.body.classList;
+function updateAct() {
+  $('#actExp').setAttribute('aria-pressed', String(wide() ? !B.contains('hide-side') : !B.contains('view-live') && !B.contains('hide-side')));
+  $('#actLive').setAttribute('aria-pressed', String(wide() ? !B.contains('hide-live') : B.contains('view-live') && !B.contains('hide-side')));
+}
+function openLive() {
+  if (wide()) B.remove('hide-live');
+  else if (mid()) { B.add('view-live'); B.remove('hide-side'); }
+  else $('#live').scrollIntoView({ behavior: 'smooth' });
+  updateAct(); fit();
+}
+
+/* command palette */
+let palItems = [], palAt = 0;
+function commands(q) {
+  const code = parseCode(q), list = [];
+  if (code) list.push({ t: `Mở đề ${code}`, run: () => loadCode(code) });
+  ['d', 't', 'k', 'c'].forEach(l => list.push({ t: `Đề mới: ${LV[l].name}`, run: () => loadCode(randomCode(l)) }));
+  Object.keys(KS.CUSTOM).forEach(n => list.push({ t: `Mở đề riêng R-${n}`, run: () => loadCode('R-' + n) }));
+  LIVES_OPTS.forEach(n => list.push({ t: `Số mạng mỗi người: ${n || 'không giới hạn'}${S && S.lv.n === n ? ' (đang dùng)' : ''}`, run: () => setLives(n) }));
+  list.push({ t: 'Sao chép liên kết mời', run: copyLink }, { t: 'Sao chép mã đề', run: copyCode }, { t: 'Mở bảng giải chung', run: openLive },
+    { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
+    { t: S && S.paused ? 'Tiếp tục' : 'Tạm dừng', run: togglePause }, { t: 'Làm lại đề này', run: restart });
+  if (code) return list.slice(0, 1);
+  const w = norm(q).trim();
+  return w ? list.filter(x => norm(x.t).includes(w)) : list;
+}
+function renderPal() {
+  palItems = commands($('#palIn').value);
+  palAt = Math.min(palAt, Math.max(0, palItems.length - 1));
+  $('#palList').replaceChildren(...(palItems.length ? palItems.map((x, k) => { const li = el('li', k === palAt ? 'on' : '', x.t); li.dataset.k = k; if (x.k) li.append(el('span', 'k', x.k)); return li; }) : [el('li', '', 'Không có lệnh phù hợp')]));
+  const on = $('#palList .on'); if (on) on.scrollIntoView({ block: 'nearest' });
+}
+function openPal() { $('#pal').hidden = false; $('#palIn').value = ''; palAt = 0; renderPal(); $('#palIn').focus(); }
+function closePal() { $('#pal').hidden = true; boardEl.focus({ preventScroll: true }); }
+function runPal(k) { const x = palItems[k]; closePal(); if (x) x.run(); }
+
+/* ---------- events ---------- */
+boardEl.addEventListener('pointerdown', e => { const c = e.target.closest('.cell'); if (c) { select(+c.dataset.i); boardEl.focus({ preventScroll: true }); } });
+$('#pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) enter(+b.dataset.d, noteMode); });
+$('#undoBtn').onclick = undo; $('#eraseBtn').onclick = erase; $('#hintBtn').onclick = hint; $('#noteBtn').onclick = toggleNote;
+$('#stNote').onclick = toggleNote; $('#stTime').onclick = togglePause; $('#stCode').onclick = copyCode; $('#stRemote').onclick = openLive;
+$('#newBtn').onclick = () => loadCode(randomCode(P ? P.level : 'c'));
+$('#cmdBtn').onclick = openPal;
+$('#levels').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) loadCode(randomCode(b.dataset.l)); });
+for (const id of ['#mine', '#recent', '#away']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-code]'); if (b) { const c = parseCode(b.dataset.code); if (c && (!P || c !== P.code)) loadCode(c); } });
+veil.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a || !S) return;
+  if (a.dataset.act === 'resume') { S.paused = false; render(); }
+  else if (a.dataset.act === 'look') { S.look = true; render(); }
+  else if (a.dataset.act === 'new') loadCode(randomCode(P.level));
+  else if (a.dataset.act === 'watch') { S.watch = true; render(); }
+  else if (a.dataset.act === 'restart') restart();
+});
+$('#copyLink').onclick = copyLink; $('#copyCode').onclick = copyCode; $('#stRank').onclick = openLive;
+$('#livesSel').addEventListener('change', e => setLives(+e.target.value));
+$('#stLives').onclick = () => { openPal(); $('#palIn').value = 'Số mạng'; renderPal(); };
+$('#chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = clean($('#chatIn').value, 140);
+  if (!t || !P || !S) return;
+  $('#chatIn').value = '';
+  lastMid = Math.max(Date.now(), lastMid + 1);
+  chat = chat.concat([[lastMid, t]]).slice(-3);
+  log(t, COLORS[me.c], me.n);
+  publish(true);
+});
+$('#bar').addEventListener('click', e => {
+  if (e.target.closest('[data-x]')) { barOff.add($('#bar').dataset.key); return renderBar(); }
+  const b = e.target.closest('[data-code]');
+  if (b) { const c = parseCode(b.dataset.code); if (c && (!P || c !== P.code)) loadCode(c); }
+});
+$('#joinForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const c = parseCode($('#codeIn').value);
+  if (!c) return toast('Mã chưa đúng. Ví dụ: C-482193, hoặc R-1 cho đề riêng');
+  $('#codeIn').value = '';
+  if (P && c === P.code) return toast('Bạn đang ở đề này rồi');
+  loadCode(c);
+});
+$('#nick').value = me.n;
+$('#nick').addEventListener('input', () => { const n = clean($('#nick').value, 24); if (!n) return; me.n = n; store.set('ks-me', me); publish(); renderLive(); });
+$('#swatch').onclick = () => { me.c = (me.c + 1) % COLORS.length; store.set('ks-me', me); publish(); renderLive(); };
+$('#actExp').onclick = () => {
+  if (wide()) B.toggle('hide-side');
+  else if (B.contains('view-live') || B.contains('hide-side')) B.remove('view-live', 'hide-side');
+  else B.add('hide-side');
+  updateAct(); fit();
+};
+$('#actLive').onclick = () => {
+  if (wide()) B.toggle('hide-live');
+  else if (B.contains('view-live') && !B.contains('hide-side')) B.add('hide-side');
+  else { B.add('view-live'); B.remove('hide-side'); }
+  updateAct(); fit();
+};
+$('#palIn').addEventListener('input', () => { palAt = 0; renderPal(); });
+$('#palIn').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); palAt = Math.min(palItems.length - 1, palAt + 1); renderPal(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); palAt = Math.max(0, palAt - 1); renderPal(); }
+  else if (e.key === 'Enter') { e.preventDefault(); runPal(palAt); }
+  else if (e.key === 'Escape') { e.preventDefault(); closePal(); }
+});
+$('#palList').addEventListener('click', e => { const li = e.target.closest('[data-k]'); if (li) runPal(+li.dataset.k); });
+$('#pal').addEventListener('pointerdown', e => { if (e.target === $('#pal')) closePal(); });
+
+document.addEventListener('keydown', e => {
+  if (!$('#dlg').hidden || !$('#pal').hidden) return;
+  if ((e.ctrlKey || e.metaKey) && ['p', 'P', 'k', 'K'].includes(e.key) || e.key === 'F1') { e.preventDefault(); return openPal(); }
+  const t = e.target;
+  if (!S || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); return undo(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '');
+  const d = m ? +m[1] : /^[1-9]$/.test(e.key) ? +e.key : 0;
+  if (d) { e.preventDefault(); return enter(d, e.shiftKey ? true : noteMode); }
+  const mv = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (mv) {
+    e.preventDefault();
+    const i = S.sel < 0 ? 40 : S.sel, r = ROW[i], c = COL[i];
+    return select(mv === -9 ? ((r + 8) % 9) * 9 + c : mv === 9 ? ((r + 1) % 9) * 9 + c : mv === -1 ? r * 9 + (c + 8) % 9 : r * 9 + (c + 1) % 9);
+  }
+  if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); return erase(); }
+  if (e.key === 'n' || e.key === 'N') toggleNote();
+});
+addEventListener('hashchange', () => { const c = parseCode(location.hash.slice(1)); if (c && (!P || c !== P.code)) loadCode(c); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+addEventListener('resize', () => { updateAct(); fit(); });
+setInterval(() => {
+  if (!ready() || teamOut() || document.visibilityState !== 'visible') return;
+  S.t++; $('#time').textContent = fmt(S.t);
+  if (S.t % 10 === 0) save();
+}, 1000);
+const roBoard = new ResizeObserver(() => drawSvg());
+roBoard.observe(boardEl);
+const roStage = new ResizeObserver(() => fit());
+roStage.observe($('#stage'));
+updateAct(); fit();
+
+if (window.claude && window.claude.hot && window.claude.hot.snapshot) { try { window.claude.hot.snapshot(() => ({ game: snap() })); } catch (e) {} }
+function start(data) {
+  hotGame = data && data.game && typeof data.game.code === 'string' ? data.game : null;
+  const code = parseCode(location.hash.slice(1)) || (hotGame && parseCode(hotGame.code)) || parseCode(store.get('ks-last')) || randomCode('c');
+  loadCode(code);
+  connect();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && typeof hot.ready === 'function') hot.ready(start); else start((hot && hot.data) || {});
+}
+</script>
+</body>
+</html>
