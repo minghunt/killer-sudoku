@@ -201,6 +201,7 @@
     k: { name: 'Khó', target: 29, max: 4, givens: 0, effort: 900 },
     c: { name: 'Chuyên gia', target: 25, max: 5, givens: 0, effort: 4000 },
     r: { name: 'Đề riêng' },
+    i: { name: 'Đề từ ảnh' },
     // classic sudoku: effort 1 means the puzzle must stay solvable by naked and hidden singles alone
     sd: { name: 'Cổ điển dễ', short: 'Dễ', classic: true, clues: 38, effort: 1, sym: true },
     st: { name: 'Cổ điển trung bình', short: 'Trung bình', classic: true, clues: 30, effort: 1, sym: true },
@@ -226,6 +227,105 @@
     return { level: 'r', num, code: 'R-' + num, solution: Array.from(r.first), cages, givens: Array(81).fill(0) };
   }
 
+  /* Puzzles read from a picture travel inside their code, I-<payload>: '1', then 24 characters holding the walls
+     right of and below every cell (72 + 72 bits), then one character per cage sum, cages ordered by their first cell. */
+  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  // cages as the cells joined where there is no wall; right[i] / down[i]: a wall right of / below cell i
+  function cagesOfWalls(right, down) {
+    const par = Array.from({ length: 81 }, (_, i) => i), find = i => (par[i] === i ? i : (par[i] = find(par[i])));
+    for (let i = 0; i < 81; i++) {
+      if (i % 9 < 8 && !right[i]) par[find(i)] = find(i + 1);
+      if (i < 72 && !down[i]) par[find(i)] = find(i + 9);
+    }
+    const by = new Map();
+    for (let i = 0; i < 81; i++) { const r = find(i); if (!by.has(r)) by.set(r, []); by.get(r).push(i); }
+    return [...by.values()].sort((a, b) => a[0] - b[0]);
+  }
+  function encodeCages(cages) {
+    const of = new Int16Array(81).fill(-1), bits = [];
+    cages.forEach((c, k) => c.cells.forEach(i => (of[i] = k)));
+    for (let i = 0; i < 81; i++) if (i % 9 < 8) bits.push(of[i] !== of[i + 1] ? 1 : 0);
+    for (let i = 0; i < 72; i++) bits.push(of[i] !== of[i + 9] ? 1 : 0);
+    let s = '1';
+    for (let k = 0; k < bits.length; k += 6) { let v = 0; for (let j = 0; j < 6; j++) v = v * 2 + bits[k + j]; s += B64[v]; }
+    return s + cages.slice().sort((a, b) => Math.min(...a.cells) - Math.min(...b.cells)).map(c => B64[c.sum]).join('');
+  }
+  function decodeCages(p) {
+    if (typeof p !== 'string' || p[0] !== '1' || p.length < 26 || p.length > 106) return null;
+    const bits = [];
+    for (let k = 1; k <= 24; k++) { const v = B64.indexOf(p[k]); if (v < 0) return null; for (let j = 5; j >= 0; j--) bits.push((v >> j) & 1); }
+    const right = new Uint8Array(81), down = new Uint8Array(81);
+    let b = 0;
+    for (let i = 0; i < 81; i++) if (i % 9 < 8) right[i] = bits[b++];
+    for (let i = 0; i < 72; i++) down[i] = bits[b++];
+    const groups = cagesOfWalls(right, down), sums = p.slice(25);
+    if (sums.length !== groups.length) return null;
+    const cages = groups.map((cells, k) => ({ cells, sum: B64.indexOf(sums[k]) }));
+    if (cages.some(c => c.sum < 1 || c.sum > 45 || c.cells.length > 9) || cages.reduce((t, c) => t + c.sum, 0) !== 405) return null;
+    return cages;
+  }
+  function imported(p) {
+    const cages = decodeCages(p);
+    if (!cages) return null;
+    const r = countSolutions(cages, null, 1, 5e6);
+    if (!r.first) return null;
+    return { level: 'i', num: 0, code: 'I-' + p, solution: Array.from(r.first), cages, givens: Array(81).fill(0) };
+  }
+
+  /* Sums read from a picture: cages[k] = { cells, opts: [{ s, c }] }, the sums its marks might say with what each
+     costs (how much worse it looks than the closest reading). Sets of sums are tried cheapest first, every one
+     making 405, until one gives exactly one solution. A best-first search with an exact estimate of the cheapest way
+     to finish brings out whole sets in order; each node only queues its next sibling when it is taken. */
+  function findSums(cages, maxTries, maxMs, onFirst) {
+    const t0 = Date.now(), n = cages.length, INF = 1e9;
+    const best = [...Array(n + 1)].map(() => new Float64Array(406).fill(INF));
+    best[n][0] = 0;
+    for (let i = n - 1; i >= 0; i--) for (let t = 0; t <= 405; t++) {
+      let m = INF;
+      for (const o of cages[i].opts) if (o.s <= t && best[i + 1][t - o.s] + o.c < m) m = best[i + 1][t - o.s] + o.c;
+      best[i][t] = m;
+    }
+    if (best[0][405] >= INF) return { found: false, tries: 0, first: null };
+    const heap = [], less = (a, b) => a.f < b.f;
+    const push = x => { heap.push(x); for (let k = heap.length - 1; k > 0; ) { const p = (k - 1) >> 1; if (!less(heap[k], heap[p])) break; [heap[k], heap[p]] = [heap[p], heap[k]]; k = p; } };
+    const pop = () => {
+      const top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        for (let k = 0; ; ) {
+          const a = 2 * k + 1, b = a + 1;
+          let m = k;
+          if (a < heap.length && less(heap[a], heap[m])) m = a;
+          if (b < heap.length && less(heap[b], heap[m])) m = b;
+          if (m === k) break;
+          [heap[k], heap[m]] = [heap[m], heap[k]]; k = m;
+        }
+      }
+      return top;
+    };
+    const kids = p => cages[p.i].opts.filter(o => o.s <= p.t && best[p.i + 1][p.t - o.s] < INF)
+      .map(o => ({ f: p.c + o.c + best[p.i + 1][p.t - o.s], c: p.c + o.c, i: p.i + 1, t: p.t - o.s, s: o.s, prev: p }))
+      .sort((a, b) => a.f - b.f);
+    push({ f: best[0][405], c: 0, i: 0, t: 405, s: 0, prev: null, list: null, k: 0 });
+    let tries = 0, first = null;
+    while (heap.length && tries < maxTries && Date.now() - t0 < maxMs) {
+      const p = pop();
+      if (p.list && p.k + 1 < p.list.length) { const q = p.list[p.k + 1]; q.list = p.list; q.k = p.k + 1; push(q); }
+      if (p.i < n) {
+        const L = kids(p);
+        if (L.length) { L[0].list = L; L[0].k = 0; push(L[0]); }
+        continue;
+      }
+      const sums = new Array(n);
+      for (let x = p, i = n - 1; i >= 0; i--, x = x.prev) sums[i] = x.s;
+      tries++;
+      if (!first) { first = sums; if (onFirst) onFirst(sums); }
+      const r = countSolutions(cages.map((c, k) => ({ cells: c.cells, sum: sums[k] })), null, 2, 2e6);
+      if (r.count === 1 && !r.aborted) return { found: true, sums, tries, first };
+    }
+    return { found: false, tries, first };
+  }
+
   /* Classic sudoku: clues are taken away while the solution stays unique; on symmetric levels each cell goes
      together with its mirror image through the centre. Easy levels must stay solvable by singles alone; hard ones
      keep going past their clue target until singles are no longer enough. */
@@ -249,6 +349,7 @@
 
   function generate(level, num) {
     if (level === 'r') return custom(num);
+    if (level === 'i') return imported(num);
     if (LEVELS[level] && LEVELS[level].classic) return classic(level, num);
     const L = LEVELS[level] || LEVELS.c;
     const R = rng(hashStr('ks1:' + level + ':' + num));
@@ -287,10 +388,20 @@
     return { level, num, code: level.toUpperCase() + '-' + num, solution: Array.from(sol), cages, givens: Array.from(givens) };
   }
 
-  const API = { generate, countSolutions, CUSTOM, COMBOS, POP, PEERS, ROW, COL, BOX, LEVELS, rng, hashStr };
+  const API = { generate, countSolutions, findSums, encodeCages, decodeCages, cagesOfWalls, CUSTOM, COMBOS, POP, PEERS, ROW, COL, BOX, LEVELS, rng, hashStr };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.KS = API;
   // as a Web Worker: generate off the main thread
   if (typeof importScripts === 'function' && typeof window === 'undefined') {
-    root.onmessage = e => { const d = e.data || {}; root.postMessage({ id: d.id, puzzle: generate(d.level, d.num) }); };
+    root.onmessage = e => {
+      const d = e.data || {};
+      // for the picture importer: how many solutions a set of cages has (0, 1 or 2 = more than one), and the
+      // likeliest sums that give exactly one
+      if (d.check) { const r = countSolutions(d.check, null, 2, 4e6); return root.postMessage({ id: d.id, check: { count: r.count, aborted: r.aborted } }); }
+      if (d.sums) {
+        const r = findSums(d.sums, d.tries || 4000, d.ms || 15000, first => root.postMessage({ id: d.id, first }));
+        return root.postMessage({ id: d.id, sums: r });
+      }
+      root.postMessage({ id: d.id, puzzle: generate(d.level, d.num) });
+    };
   }
 })(typeof self !== 'undefined' ? self : this);

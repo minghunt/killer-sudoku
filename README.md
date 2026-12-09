@@ -11,8 +11,9 @@ Trò chơi Killer Sudoku bằng tiếng Việt, chạy hoàn toàn trên trình 
 - **Combo**: điền đúng ô mới liên tiếp, mỗi ô cách ô trước dưới 15 giây. Ô thứ k trong chuỗi được thưởng thêm k−1 điểm (tối đa +4 mỗi ô). Điền sai là mất combo. Thanh combo phía trên bàn phím số đếm ngược 15 giây, và điểm cộng hiện ngay trên ô vừa điền.
 - Khung "Tổ hợp của lồng" liệt kê các bộ số có thể điền vào lồng đang chọn.
 - Tiến độ được lưu trong trình duyệt theo từng mã đề (12 đề gần nhất), cùng với kỷ lục thời gian.
-- **Mã đề**: Killer dạng `C-482193` (chữ cái đầu là độ khó D/T/K/C), Cổ điển dạng `SD-123456` (S rồi đến độ khó), phòng vẽ dạng `VD-123456` hoặc `VT-123456`. Cùng một mã thì luôn ra cùng một đề.
+- **Mã đề**: Killer dạng `C-482193` (chữ cái đầu là độ khó D/T/K/C), Cổ điển dạng `SD-123456` (S rồi đến độ khó), phòng vẽ dạng `VD-123456` hoặc `VT-123456`, đề từ ảnh dạng `I-…`. Cùng một mã thì luôn ra cùng một đề.
 - **Đề riêng** (mã `R-1`, `R-2`…): đề nhập tay, khai báo trong `CUSTOM` của `engine.js` dưới dạng `[tổng, [chỉ số ô]]`, với chỉ số ô = hàng × 9 + cột. Lời giải được tính tự động khi mở đề.
+- **Nhập đề từ ảnh** (mục "Đề riêng" → "Nhập đề từ ảnh…", hoặc bảng lệnh `Ctrl+P`): dán ảnh chụp đề Killer bằng `Ctrl+V` ở bất cứ đâu trên trang, kéo thả ảnh vào, hoặc chọn tệp ảnh. Máy tìm lưới 9×9, đọc nét lồng đứt và tổng ở góc mỗi lồng, rồi giải thử để chắc đề có đúng một lời giải. Tổng nào máy phải suy ra vì khác chữ nhìn thấy thì tô cam để xem lại. Ảnh lệch thì kéo 4 góc khung xanh cho khớp lưới. Đọc sai nét lồng thì bấm sát cạnh giữa hai ô để nối hay tách lồng. Đọc sai tổng thì chọn lồng rồi gõ số, hoặc gõ vào ô "Tổng lồng" bên dưới (trên điện thoại). Ảnh chỉ được đọc ngay trong trình duyệt, không gửi đi đâu. Đề nhận được có mã `I-…` chứa trọn đề, nên gửi mã hay liên kết là bạn bè mở được và giải chung như mọi đề khác (trên màn hình mã hiện gọn thành `I-` và 6 chữ số). Đọc tốt nhất với ảnh chụp màn hình rõ nét; ảnh phóng to bị nhoè hoặc quá nhỏ thì có thể phải sửa tay.
 
 ## Giải chung
 
@@ -73,7 +74,8 @@ Không dùng GitHub thì deploy tay: chép `index.html` và `engine.js` vào th�
 ## Cấu trúc
 
 - `index.html`: giao diện kiểu trình soạn code (explorer, tab, thanh trạng thái, bảng lệnh `Ctrl+P`), điều khiển, phần giải chung và phòng vẽ chung.
-- `engine.js`: bộ tạo đề có seed và bộ giải (kiểm tra đề có duy nhất một lời giải). File này cũng chạy được như Web Worker để tạo đề mà không làm giật giao diện.
+- `engine.js`: bộ tạo đề có seed và bộ giải (kiểm tra đề có duy nhất một lời giải), cùng phần dò tổng cho đề từ ảnh (`findSums`: thử các bộ tổng từ cách đọc giống chữ nhất trở đi đến khi đề có đúng một lời giải) và mã hoá đề `I-…`. File này cũng chạy được như Web Worker để tạo đề hay dò tổng mà không làm giật giao diện.
+- Phần đọc ảnh (trong `index.html`, khối `CV`): tìm 4 đường kẻ đậm cách đều mỗi chiều để ra khung lưới, nắn ảnh theo khung, đo nét đứt dọc hai bên mỗi cạnh ô, tách các dấu nhỏ ở góc ô rồi so với hình chữ số của nhiều phông chữ.
 - `.github/workflows/deploy.yml`: tự deploy lên GitHub Pages mỗi lần push lên `main`.
 - `deploy/` (chỉ có trên máy, không đưa lên git): bản sao `index.html` và `engine.js` để kéo thả tay lên Netlify Drop.
 - `solver/`: công cụ cũ để tự nhập và giải đề Killer Sudoku, giữ nguyên như trước.

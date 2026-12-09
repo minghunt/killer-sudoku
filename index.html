@@ -146,6 +146,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .btn{min-height:26px;padding:3px 12px;border:0;border-radius:2px;background:var(--btn);color:#fff;white-space:nowrap}
 .btn:hover{background:var(--btnh)}
 .btn.sec2{background:var(--btn2);color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default;background:var(--btn)}
 .btn.sec2:hover{background:var(--btn2h)}
 .ctrls{margin-top:12px}
 .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -283,6 +284,34 @@ body.drawing #stage{display:none}
 .szb[aria-pressed=true]{background:var(--btn);color:#fff}
 .dsep{width:1px;height:22px;margin:0 2px;background:var(--line)}
 .dnote{margin:0;color:var(--muted);font-size:12px;text-align:center}
+/* picture importer */
+.imp{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;background:rgb(0 0 0 / .4)}
+.imp[hidden]{display:none}
+.impbox{width:min(1000px,100%);background:var(--side);color:var(--sideink);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 32px rgb(0 0 0 / .45)}
+.imphead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.imphead .bx{margin-left:auto;width:28px;height:28px;border:0;border-radius:3px;background:none;color:var(--muted);font-size:18px}
+.imphead .bx:hover{background:var(--hover);color:var(--ink)}
+.impdrop{margin:16px;padding:28px 16px;border:2px dashed var(--inputline);border-radius:6px;text-align:center}
+.impdrop.over,.imp.over .impdrop{border-color:var(--focus);background:color-mix(in srgb,var(--focus) 8%,transparent)}
+.impdrop p{margin:0 0 12px}
+.impdrop .hint2{margin:14px 0 0;color:var(--muted);font-size:12px}
+.impbox:focus{outline:none}
+.impdrop .btn{display:inline-flex;align-items:center;cursor:pointer}
+.impwork{display:flex;flex-wrap:wrap;gap:16px;padding:14px 16px 4px}
+.impwork[hidden]{display:none}
+.imppane{flex:1 1 300px;min-width:0}
+.impcap{margin-bottom:6px;color:var(--muted);font-size:12px}
+.impsrc{position:relative;display:flex;justify-content:center;background:var(--ed);border:1px solid var(--line)}
+.impsrc canvas{display:block;max-width:100%;touch-action:none}
+#impCv{cursor:move}
+#impPv{cursor:pointer}
+#impPv:focus{outline:1px solid var(--focus);outline-offset:2px}
+.impfoot{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px 14px;background:var(--side);border-radius:0 0 6px 6px}
+.impwork:not([hidden])+.impfoot{border-top:1px solid var(--line)}
+.impmsg{flex:1 1 300px;min-width:0}
+.impsum{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:12px}
+.impsum .inp{flex:none;width:64px;text-align:center;font-family:var(--mono)}
+.impmsg .ok{color:var(--ok)}.impmsg .bad{color:var(--err)}.impmsg .warn{color:var(--combo)}
 @media (pointer:coarse){.swc{width:34px;height:34px}.szb{width:40px;height:40px}}
 @media (max-width:759px){.dstage{padding:12px}.seat{flex-wrap:wrap;row-gap:0}.seat .st{flex-basis:100%}.seat .av+.nm+.st{padding-left:26px}}
 @keyframes pop{from{transform:scale(.6);opacity:.2}}
@@ -341,7 +370,7 @@ body{overflow:auto}
       <label class="set"><span>Chế độ ác quỷ</span><select class="inp" id="devilSel"><option value="0">Tắt</option><option value="30">Quay mỗi 30 giây</option><option value="60">Quay mỗi 1 phút</option><option value="120">Quay mỗi 2 phút</option></select></label>
       <p class="hint2">Áp dụng cho cả nhóm đang giải đề này. Điền sai mất 1 mạng, hết mạng thì chỉ xem và chat. Chế độ ác quỷ quay bàn 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian, bàn của cả nhóm quay cùng lúc.</p>
     </div></details>
-    <details class="sec" open><summary>Đề riêng</summary><div class="body" id="mine"></div></details>
+    <details class="sec" open><summary>Đề riêng</summary><div class="body"><div id="mine"></div><button type="button" class="row" id="impBtn" title="Đọc đề Killer từ ảnh chụp màn hình"><svg class="fi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="#4ec9b0" stroke-width="1.4"/><circle cx="6" cy="6.5" r="1.2" fill="#4ec9b0"/><path d="m3 12 3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5" fill="none" stroke="#4ec9b0" stroke-width="1.2"/></svg><span class="nm">Nhập đề từ ảnh…</span><span class="ds">dán hoặc kéo ảnh</span></button></div></details>
     <details class="sec" open><summary>Gần đây <span class="cnt" id="recentCnt"></span></summary><div class="body" id="recent"></div></details>
     <details class="sec help sdk" open><summary>Tổ hợp của lồng</summary><div class="body pad1"><div id="helpTitle">Chưa chọn ô</div><div class="combos" id="combos"></div><p class="must" id="must"></p></div></details>
     <details class="sec"><summary>Cách chơi</summary><ul class="rules">
@@ -425,6 +454,19 @@ body{overflow:auto}
 
 <div class="pal" id="pal" hidden><div class="palbox" role="dialog" aria-label="Bảng lệnh"><input class="inp" id="palIn" placeholder="Nhập mã đề (vd C-482193) hoặc tìm lệnh" autocomplete="off" spellcheck="false"><ul class="pallist" id="palList"></ul></div></div>
 <div class="dlg" id="dlg" hidden><div class="vc" role="dialog" aria-modal="true" aria-labelledby="dTitle"><h3 id="dTitle"></h3><p id="dText"></p><div class="btns"><button type="button" class="btn" data-ok>Đồng ý</button><button type="button" class="btn sec2" data-no>Huỷ</button></div></div></div>
+<div class="imp" id="imp" hidden><div class="impbox" role="dialog" aria-modal="true" aria-labelledby="impTitle" tabindex="-1">
+  <div class="imphead"><b id="impTitle">Nhập đề Killer từ ảnh</b><button type="button" class="bx" id="impX" title="Đóng (Esc)" aria-label="Đóng">×</button></div>
+  <div class="impdrop" id="impDrop">
+    <p>Dán ảnh chụp đề vào đây (<kbd>Ctrl</kbd>+<kbd>V</kbd>), kéo ảnh thả vào, hoặc</p>
+    <label class="btn">Chọn ảnh<input type="file" id="impFile" accept="image/*" hidden></label>
+    <p class="hint2">Ảnh chụp màn hình rõ nét, thấy đủ lưới 9×9 với nét lồng đứt và tổng ở góc mỗi lồng. Máy đọc xong sẽ thử giải để kiểm tra, bạn vẫn sửa được trước khi chơi.</p>
+  </div>
+  <div class="impwork" id="impWork" hidden>
+    <div class="imppane"><div class="impcap">Ảnh gốc: kéo các góc khung xanh cho khớp lưới 9×9</div><div class="impsrc"><canvas id="impCv"></canvas></div></div>
+    <div class="imppane"><div class="impcap">Đề đọc được: bấm sát cạnh ô để nối hay tách lồng, bấm vào lồng rồi gõ số để sửa tổng</div><div class="impsrc"><canvas id="impPv" tabindex="0" aria-label="Đề đọc được từ ảnh"></canvas></div><label class="impsum"><span id="impSumL">Tổng của lồng đang chọn</span><input class="inp" id="impSum" type="text" inputmode="numeric" maxlength="2" autocomplete="off" spellcheck="false"></label></div>
+  </div>
+  <div class="impfoot"><span class="impmsg" id="impMsg"></span><button type="button" class="btn sec2" id="impAgain" hidden>Ảnh khác</button><button type="button" class="btn" id="impGo" disabled>Chơi đề này</button></div>
+</div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 5h0"/></svg><span id="toastText"></span></div>
 
 <script src="engine.js"></script>
@@ -434,14 +476,14 @@ const $ = s => document.querySelector(s);
 const KS = window.KS;
 const ROW = KS.ROW, COL = KS.COL, BOX = KS.BOX, LV = KS.LEVELS;
 const COLORS = ['#e8590c', '#0ca678', '#d6a100', '#9c6ade', '#e64980', '#228be6', '#5c940d', '#c2255c'];
-const LVCOL = { d: '#89d185', t: '#75beff', k: '#e2c08d', c: '#f48771', r: '#c586c0' };
+const LVCOL = { d: '#89d185', t: '#75beff', k: '#e2c08d', c: '#f48771', r: '#c586c0', i: '#4ec9b0' };
 const LVDESC = { d: '37 lồng · có gợi ý', t: '33 lồng', k: '29 lồng', c: '25 lồng', sd: '~38 số cho sẵn', st: '~30 số cho sẵn', sk: '~28 số cho sẵn', sc: '~25 số cho sẵn' };
 // codes look like C-482193 (killer), SD-123456 (classic, S + level letter) or R-1 (typed-in puzzle)
 const levelOf = code => code.split('-')[0].toLowerCase();
 const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // bumped when what players share changes; a mate with a lower number (or none) runs an older copy of the page
-const BUILD = 8;
+const BUILD = 9;
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
 const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
@@ -502,7 +544,11 @@ const isDraw = c => /^V[DT]-/.test(c || '');
 const codeName = c => { const l = levelOf(c); return (LV[l] || DRAWLV[l] || { name: c }).name; };
 const penIcon = col => `<svg class="fi" viewBox="0 0 16 16"><path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5 13l-3 1 1-3z" fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 $('#draws').innerHTML = Object.keys(DRAWLV).map(l => `<button type="button" class="row" data-l="${l}">${penIcon(DRCOL[l])}<span class="nm">${DRAWLV[l].name}</span><span class="ds">${DRAWLV[l].ds}</span></button>`).join('');
+// a puzzle read from a picture carries its cages in its code (I-<payload>, see engine.js); on screen it gets a short name
+const shownCode = c => (/^I-/.test(c || '') ? 'I-' + String(KS.hashStr(c) % 1000000).padStart(6, '0') : c);
 function parseCode(s) {
+  const mi = /^#?\s*I-([A-Za-z0-9_-]{25,105})\s*$/.exec(String(s || '').trim());
+  if (mi) return KS.decodeCages(mi[1]) ? 'I-' + mi[1] : null;
   const m = /^#?\s*(s?[dtkc]|r|v[dt])\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
   if (!m) return null;
   const l = m[1].toLowerCase(), n = parseInt(m[2], 10);
@@ -530,7 +576,7 @@ const DEVIL_OPTS = [0, 30, 60, 120];
 const prefDevil = () => { const x = store.get('ks-devil'); return DEVIL_OPTS.includes(x) ? x : 0; };
 const durText = n => (n < 60 ? n + ' giây' : n / 60 + ' phút');
 const devilText = n => (n ? `bàn quay 90° mỗi ${durText(n)}` : 'tắt');
-const randomCode = l => (l === 'r' ? 'C' : l.toUpperCase()) + '-' + (100000 + Math.floor(Math.random() * 900000));
+const randomCode = l => (l === 'r' || l === 'i' ? 'C' : l.toUpperCase()) + '-' + (100000 + Math.floor(Math.random() * 900000));
 
 /* ---------- puzzle generation (Web Worker when possible) ---------- */
 function genLocal(level, num, resolve) { setTimeout(() => resolve(KS.generate(level, num)), 20); }
@@ -614,7 +660,7 @@ async function loadCode(code) {
   leaveDraw();
   generating = levelOf(code);
   render();
-  const p = await genAsync(generating, parseInt(code.split('-')[1], 10));
+  const p = await genAsync(generating, generating === 'i' ? code.slice(2) : parseInt(code.split('-')[1], 10));
   if (tok !== loadTok) return;
   if (!p) { generating = ''; toast('Không tìm thấy đề ' + code); return P ? render() : loadCode(randomCode('c')); }
   P = p; generating = '';
@@ -625,14 +671,15 @@ async function loadCode(code) {
   S = restore(hotGame && hotGame.code === P.code ? hotGame : saves[P.code]) || freshState();
   hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map();
   setHash(P.code); save();
-  log(`Mở đề ${P.code} (${LV[P.level].name})`);
+  log(`Mở đề ${shownCode(P.code)} (${LV[P.level].name})`);
   S.rot = devilRot();
   placeCells(false); syncPeers(); armCombo(); publish(true);
 }
 
 /* ---------- board drawing ---------- */
 // cage outlines as the board is shown after rot quarter turns
-function computeSegs(rot) {
+const computeSegs = rot => segsOf(P.cages, cageOf, rot);
+function segsOf(cages, of, rot) {
   const p = 0.1, f = (b, s, a, d) => (a ? (d ? b + s * p : b) : b - s * p);
   const join = L => {
     L.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -641,8 +688,8 @@ function computeSegs(rot) {
     return out;
   };
   const shown = new Int16Array(81).fill(-1);
-  for (let i = 0; i < 81; i++) shown[slotOf(i, rot)] = cageOf[i];
-  return P.cages.map((cg, ci) => {
+  for (let i = 0; i < 81; i++) shown[slotOf(i, rot)] = of[i];
+  return cages.map((cg, ci) => {
     const In = (r, c) => r >= 0 && r < 9 && c >= 0 && c < 9 && shown[r * 9 + c] === ci;
     const H = [], V = [];
     for (const i of cg.cells) {
@@ -749,14 +796,14 @@ function render() {
   $('#hintBtn').disabled = S.hints >= HINTS;
   const lvSlug = norm(LV[P.level].name).replace(/\s+/g, '-');
   $('#tabIcon').outerHTML = icon(lvCol(P.level)).replace('<svg class="fi"', '<svg class="fi" id="tabIcon"');
-  $('#tabName').textContent = P.code + '.sudoku';
+  $('#tabName').textContent = shownCode(P.code) + '.sudoku';
   const cg = sel >= 0 && cageOf[sel] >= 0 ? P.cages[cageOf[sel]] : null;
   const cr = $('#crumbs');
-  cr.replaceChildren(el('span', '', 'killer-sudoku'), el('span', '', '›'), el('span', '', lvSlug), el('span', '', '›'), el('b', '', P.code + '.sudoku'));
+  cr.replaceChildren(el('span', '', 'killer-sudoku'), el('span', '', '›'), el('span', '', lvSlug), el('span', '', '›'), el('b', '', shownCode(P.code) + '.sudoku'));
   if (sel >= 0) cr.append(el('span', '', '›'), el('span', '', cg ? `${cellName(sel)} · lồng ${cg.sum} (${cg.cells.length} ô)` : cellName(sel)));
   document.querySelector('.sec.help').hidden = !!P.classic;
-  $('#cmdText').textContent = `killer-sudoku — ${P.code}`;
-  $('#stCodeText').textContent = P.code;
+  $('#cmdText').textContent = `killer-sudoku — ${shownCode(P.code)}`;
+  $('#stCodeText').textContent = shownCode(P.code);
   const lvN = S.lv.n, left = lvN ? Math.max(0, lvN - S.mis) : 0;
   $('#stMis').textContent = lvN ? (left ? `${left}/${lvN}` : 'Hết mạng') : '∞';
   $('#stLives').classList.toggle('dead', !!lvN && !left);
@@ -775,19 +822,19 @@ function render() {
 }
 function renderVeil() {
   let h = '';
-  if (generating) h = generating === 'r' ? '<div class="vc"><h3>Đang mở đề riêng…</h3></div>' : `<div class="vc"><h3>Đang tạo đề ${LV[generating].name}…</h3><p>Mỗi đề có đúng một lời giải.</p></div>`;
+  if (generating) h = generating === 'r' || generating === 'i' ? `<div class="vc"><h3>Đang mở ${generating === 'r' ? 'đề riêng' : 'đề từ ảnh'}…</h3></div>` : `<div class="vc"><h3>Đang tạo đề ${LV[generating].name}…</h3><p>Mỗi đề có đúng một lời giải.</p></div>`;
   else if (!S) h = '<div class="vc"><h3>Đang mở…</h3></div>';
   else if (S.done && !S.look) {
     const best = (store.get('ks-best-v1') || {})[recKey()];
     const rows = standings();
-    if (rows.length > 1) h = `<div class="vc"><h3>Cả nhóm đã giải xong!</h3><p>${LV[P.level].name} · ${P.code} · ${fmt(S.t)} · ${rows.reduce((n, r) => n + r.bad, 0)} lỗi cả nhóm</p>${rankHTML(rows)}
+    if (rows.length > 1) h = `<div class="vc"><h3>Cả nhóm đã giải xong!</h3><p>${LV[P.level].name} · ${shownCode(P.code)} · ${fmt(S.t)} · ${rows.reduce((n, r) => n + r.bad, 0)} lỗi cả nhóm</p>${rankHTML(rows)}
       <div class="btns"><button type="button" class="btn" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
-    else h = `<div class="vc"><h3>Hoàn thành!</h3><p>${LV[P.level].name} · ${P.code}${S.rec ? ' · kỷ lục mới' : ''}</p>
+    else h = `<div class="vc"><h3>Hoàn thành!</h3><p>${LV[P.level].name} · ${shownCode(P.code)}${S.rec ? ' · kỷ lục mới' : ''}</p>
       <div class="stats"><div><b>${fmt(S.t)}</b><span>Thời gian</span></div><div><b>${S.myOk.length - S.mis + S.cb.bonus}</b><span>Điểm</span></div><div><b>x${S.cb.best}</b><span>Combo cao nhất</span></div><div><b>${S.mis}</b><span>Lỗi</span></div><div><b>${S.hints}</b><span>Gợi ý</span></div>${best != null ? `<div><b>${fmt(best)}</b><span>Kỷ lục</span></div>` : ''}</div>
       <div class="btns"><button type="button" class="btn" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
   } else if (teamOut() && !S.look) {
     const rows = standings();
-    h = `<div class="vc"><h3>${rows.length > 1 ? 'Cả nhóm đã hết mạng' : 'Hết ' + livesText(S.lv.n)}</h3><p>${LV[P.level].name} · ${P.code} · ${fmt(S.t)} · đã đúng ${filled()}/81 ô</p>${rows.length > 1 ? rankHTML(rows) : ''}
+    h = `<div class="vc"><h3>${rows.length > 1 ? 'Cả nhóm đã hết mạng' : 'Hết ' + livesText(S.lv.n)}</h3><p>${LV[P.level].name} · ${shownCode(P.code)} · ${fmt(S.t)} · đã đúng ${filled()}/81 ô</p>${rows.length > 1 ? rankHTML(rows) : ''}
       <div class="btns"><button type="button" class="btn" data-act="restart">Làm lại đề</button><button type="button" class="btn sec2" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
   } else if (iOut() && !S.watch && !S.look) {
     h = `<div class="vc"><h3>Bạn đã hết ${livesText(S.lv.n)}</h3><p>Bạn vẫn xem bàn, theo dõi bảng xếp hạng và chat được. Cả nhóm giải tiếp.</p><div class="btns"><button type="button" class="btn" data-act="watch">Xem tiếp</button><button type="button" class="btn sec2" data-act="new">Đề mới</button></div></div>`;
@@ -859,7 +906,7 @@ function renderSide() {
     const cur = g.code === P.code, n = cur ? S.val.filter(Boolean).length : (g.val || []).filter(Boolean).length;
     const b = el('button', 'row' + (cur ? ' on' : '')); b.type = 'button'; b.dataset.code = g.code;
     b.insertAdjacentHTML('beforeend', icon(lvCol(levelOf(g.code))));
-    b.append(el('span', 'nm', g.code + '.sudoku'), el('span', 'ds', (cur ? S.done : g.done) ? 'đã giải xong' : `${n}/81 ô`));
+    b.append(el('span', 'nm', shownCode(g.code) + '.sudoku'), el('span', 'ds', (cur ? S.done : g.done) ? 'đã giải xong' : `${n}/81 ô`));
     return b;
   }));
 }
@@ -880,7 +927,7 @@ function renderLive() {
   const what = DR ? 'Vẽ chung' : 'Giải chung';
   $('#stRemoteText').textContent = online ? (ms.length ? `${what} · ${ms.length + 1} người` : `${what} · một mình`) : `${what} · ${text.toLowerCase()}`;
   $('#actBdg').textContent = ms.length ? String(ms.length + 1) : '';
-  $('#codeOut').textContent = curCode() || '…';
+  $('#codeOut').textContent = shownCode(curCode()) || '…';
   $('#swatch').style.background = COLORS[me.c];
   $('#ppCnt').textContent = String(ms.length + 1);
   if (DR) renderDrawPeople(ms); else if (S) renderRank(ms);
@@ -892,7 +939,7 @@ function renderLive() {
     aw._k = ak;
     aw.replaceChildren(...away.map(x => {
       const row = el('div', 'pp'), av = el('span', 'av', x.n.charAt(0).toUpperCase()); av.style.background = COLORS[x.c];
-      const tx = el('span', 'nm', x.n); tx.append(el('span', 'sub', `${x.code} · ${codeName(x.code)}`));
+      const tx = el('span', 'nm', x.n); tx.append(el('span', 'sub', `${shownCode(x.code)} · ${codeName(x.code)}`));
       const b = el('button', 'btn', 'Vào cùng'); b.type = 'button'; b.dataset.code = x.code; b.style.marginLeft = 'auto';
       row.append(av, tx, b); return row;
     }));
@@ -977,7 +1024,7 @@ function renderBar() {
     if (best) {
       const [c, ns] = best;
       key = 'join:' + c;
-      text = `${ns[0]}${ns.length > 1 ? ` và ${ns.length - 1} người nữa` : ''} ${isDraw(c) ? 'đang vẽ chung ở phòng' : 'đang giải đề'} ${c} (${codeName(c)}).`;
+      text = `${ns[0]}${ns.length > 1 ? ` và ${ns.length - 1} người nữa` : ''} ${isDraw(c) ? 'đang vẽ chung ở phòng' : 'đang giải đề'} ${shownCode(c)} (${codeName(c)}).`;
       act = { t: isDraw(c) ? 'Vào vẽ cùng' : 'Vào giải cùng', code: c };
     }
   }
@@ -1017,7 +1064,7 @@ function canAct() {
   if (iOut()) { toast(`Bạn đã hết ${livesText(S.lv.n)}: chỉ xem và chat được`); return false; }
   return true;
 }
-const recKey = () => (P.level === 'r' ? P.code : P.level);
+const recKey = () => (P.level === 'r' || P.level === 'i' ? P.code : P.level);
 // a cell holding its correct digit is locked for everyone until the board is restarted
 const isLocked = i => S.val[i] > 0 && S.val[i] === P.solution[i];
 const placed = d => S.val.reduce((n, v, i) => n + (v === d && isLocked(i) ? 1 : 0), 0);
@@ -1034,7 +1081,7 @@ function checkWin() {
     S.done = true; S.paused = false; S.rot = 0; S.rotAt = S.t;
     const best = store.get('ks-best-v1') || {}, k = recKey();
     if (best[k] == null || S.t < best[k]) { best[k] = S.t; S.rec = true; store.set('ks-best-v1', best); }
-    log(`Đã giải xong ${P.code} sau ${fmt(S.t)}`, 'var(--ok)');
+    log(`Đã giải xong ${shownCode(P.code)} sau ${fmt(S.t)}`, 'var(--ok)');
     const rows = standings();
     if (rows.length > 1) rows.slice(0, 8).forEach(r => log(`Hạng ${r.rk}: ${r.n}${r.me ? ' (bạn)' : ''}, ${r.ok} đúng, ${r.bad} sai, +${r.bonus} combo, ${r.pts} điểm`, COLORS[r.c]));
   } else if (!full && S.done) { S.done = false; S.look = false; }
@@ -2000,6 +2047,745 @@ function showChat(msgs) {
   if (!inView($('#log'))) toast(`${last[1]}: ${last[3]}`);
 }
 
+/* ---------- a puzzle from a picture ---------- */
+/* reading a killer puzzle out of a picture: grid, cage walls, cage sums */
+const CV = (() => {
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+  // luminance (transparent parts count as white); a light-on-dark picture is turned over so ink is always dark
+  function grayOf(id) {
+    const { data, width: W, height: H } = id, g = new Float32Array(W * H), hist = new Uint32Array(256);
+    for (let i = 0, j = 0; i < g.length; i++, j += 4) {
+      const a = data[j + 3] / 255, l = (0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2]) * a + 255 * (1 - a);
+      g[i] = l; hist[l | 0]++;
+    }
+    let acc = 0, med = 0;
+    while (med < 255 && (acc += hist[med]) * 2 < g.length) med++;
+    const inv = med < 110;
+    if (inv) for (let i = 0; i < g.length; i++) g[i] = 255 - g[i];
+    return { g, W, H, inv };
+  }
+
+  // how much darker a pixel is than the pixels d away on both sides: high on thin lines across that direction
+  function response(g, W, H, alongY, dmax) {
+    const r = new Uint8Array(W * H), st = alongY ? W : 1, n = alongY ? H : W;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, p = alongY ? y : x, c = g[i];
+      let best = 0;
+      for (let d = 2; d <= dmax; d++) {
+        const a = p - d >= 0 ? g[i - d * st] : 255, b = p + d < n ? g[i + d * st] : 255, v = (a < b ? a : b) - c;
+        if (v > best) best = v;
+      }
+      r[i] = best > 255 ? 255 : best;
+    }
+    return r;
+  }
+
+  // longest stretch of line pixels down each column (or along each row), bridging small gaps; a pixel counts when
+  // the line response passes t there or one column (row) to either side, so slightly tilted lines still hold. A longer
+  // gap is bridged too (up to big) when it is all as dark as the line: there another thick line crosses this one
+  function runs(r, g, W, H, cols, t, gap, big) {
+    const n = cols ? W : H, len = cols ? H : W, out = [];
+    for (let a = 0; a < n; a++) {
+      let best = 0, bs = 0, start = 0, last = -1e9, ink = 0, dark = true;
+      for (let b = 0; b < len; b++) {
+        let on = false, lo = 255;
+        for (let k = -1; k <= 1; k++) {
+          const a2 = a + k;
+          if (a2 < 0 || a2 >= n) continue;
+          const i = cols ? b * W + a2 : a2 * W + b;
+          if (r[i] > t) on = true;
+          if (g[i] < lo) lo = g[i];
+        }
+        if (!on) { if (lo > ink + 24) dark = false; continue; }
+        if (b - last > gap + 1 && !(dark && b - last <= big + 1)) start = b;
+        last = b; ink = lo; dark = true;
+        if (last - start + 1 > best) { best = last - start + 1; bs = start; }
+      }
+      out.push({ len: best, s: bs, e: bs + best - 1 });
+    }
+    return out;
+  }
+  // neighbouring columns with long runs make one line candidate, placed at the middle of its longest columns
+  function lineCands(rs, Lmin) {
+    const out = [];
+    let grp = [];
+    const flush = () => {
+      if (!grp.length) return;
+      const m = Math.max(...grp.map(k => rs[k].len)), top = grp.filter(k => rs[k].len >= 0.95 * m), k0 = top[top.length >> 1];
+      out.push({ p: top.reduce((s, k) => s + k, 0) / top.length, len: m, s: rs[k0].s, e: rs[k0].e });
+      grp = [];
+    };
+    for (let k = 0; k < rs.length; k++) {
+      if (rs[k].len < Lmin) continue;
+      if (grp.length && k - grp[grp.length - 1] > 1) flush();
+      grp.push(k);
+    }
+    flush();
+    return out;
+  }
+  // four evenly spaced long lines: the outer border and the two box lines between
+  function quads(c, minD) {
+    const out = [];
+    for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) {
+      const D = c[j].p - c[i].p;
+      if (D < minD) continue;
+      const tol = Math.max(2, D * 0.025);
+      const near = x => { let b = null; for (const q of c) if (Math.abs(q.p - x) <= tol && (!b || q.len > b.len)) b = q; return b; };
+      const m1 = near(c[i].p + D / 3), m2 = near(c[i].p + 2 * D / 3);
+      if (!m1 || !m2) continue;
+      const L = [c[i], m1, m2, c[j]];
+      if (L.some(q => q.len < 0.6 * D)) continue;
+      const s = Math.max(...L.map(q => q.s)), e = Math.min(...L.map(q => q.e));
+      if (e - s < 0.6 * D) continue;
+      out.push({ a: c[i].p, b: c[j].p, D, s, e, score: L.reduce((t, q) => t + Math.min(1, q.len / D), 0) / 4 });
+    }
+    return out.sort((x, y) => y.score - x.score || y.D - x.D).slice(0, 40);
+  }
+  // the line's exact place: the peak of its summed response near p, between from and to along it
+  function refine(r, W, H, vertical, p, from, to, rad) {
+    const n = vertical ? W : H, m = vertical ? H : W, a = clamp(Math.round(from), 0, m - 1), b = clamp(Math.round(to), 0, m - 1);
+    const prof = q => { let s = 0; if (q < 0 || q >= n) return 0; for (let t = a; t <= b; t++) s += r[vertical ? t * W + q : q * W + t]; return s; };
+    let bp = Math.round(p), bv = -1;
+    for (let q = Math.round(p) - rad; q <= Math.round(p) + rad; q++) { const v = prof(q); if (v > bv) { bv = v; bp = q; } }
+    if (bv <= 0) return p;
+    let sw = 0, sx = 0;
+    for (let q = bp - 1; q <= bp + 1; q++) { const v = prof(q); if (v > bv * 0.3) { sw += v; sx += v * q; } }
+    return sx / sw;
+  }
+  function findGrid(G) {
+    const { g, W, H } = G, m = Math.min(W, H), dmax = clamp(Math.round(m / 300), 3, 6);
+    const rv = response(g, W, H, false, dmax), rh = response(g, W, H, true, dmax);
+    const t = 20, gap = Math.max(2, Math.round(m / 400)), big = Math.max(gap, Math.round(m / 60)), Lmin = 0.2 * m;
+    const X = quads(lineCands(runs(rv, g, W, H, true, t, gap, big), Lmin), Lmin), Y = quads(lineCands(runs(rh, g, W, H, false, t, gap, big), Lmin), Lmin);
+    let best = null;
+    for (const x of X) for (const y of Y) {
+      if (Math.abs(x.D - y.D) > 0.15 * Math.max(x.D, y.D)) continue;
+      const fy = overlap(x.s, x.e, y.a, y.b) / y.D, fx = overlap(y.s, y.e, x.a, x.b) / x.D;
+      if (fy < 0.8 || fx < 0.8) continue;
+      const score = x.score + y.score + fx + fy + (x.D + y.D) / (4 * m);
+      if (!best || score > best.score) best = { x, y, score };
+    }
+    if (!best) {
+      // nothing found: guess the largest centred square, for the player to move onto the grid
+      const s = m * 0.9;
+      return { found: false, quad: [[(W - s) / 2, (H - s) / 2], [(W + s) / 2, (H - s) / 2], [(W + s) / 2, (H + s) / 2], [(W - s) / 2, (H + s) / 2]] };
+    }
+    const { x, y } = best, rad = Math.max(2, Math.round(x.D / 120));
+    const x0 = refine(rv, W, H, true, x.a, y.a, y.b, rad), x1 = refine(rv, W, H, true, x.b, y.a, y.b, rad);
+    const y0 = refine(rh, W, H, false, y.a, x.a, x.b, rad), y1 = refine(rh, W, H, false, y.b, x.a, x.b, rad);
+    return { found: true, quad: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] };
+  }
+
+  // the unit square onto the quad (corners clockwise from top left), as a projective map
+  function homography(q) {
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+    let a, b, c, d, e, f, g = 0, h = 0;
+    if (Math.abs(sx) < 1e-9 && Math.abs(sy) < 1e-9) { a = x1 - x0; b = x2 - x1; c = x0; d = y1 - y0; e = y2 - y1; f = y0; }
+    else {
+      const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, den = dx1 * dy2 - dx2 * dy1 || 1e-9;
+      g = (sx * dy2 - dx2 * sy) / den; h = (dx1 * sy - sx * dy1) / den;
+      a = x1 - x0 + g * x1; b = x3 - x0 + h * x3; c = x0; d = y1 - y0 + g * y1; e = y3 - y0 + h * y3; f = y0;
+    }
+    return (u, v) => { const w = g * u + h * v + 1; return [(a * u + b * v + c) / w, (d * u + e * v + f) / w]; };
+  }
+  function bilinear(G, x, y) {
+    const { g, W, H } = G;
+    if (x < 0 || y < 0 || x > W - 1 || y > H - 1) return 255;
+    const x0 = Math.min(W - 2, x | 0), y0 = Math.min(H - 2, y | 0), fx = x - x0, fy = y - y0, i = y0 * W + x0;
+    if (W < 2 || H < 2) return g[0];
+    return (g[i] * (1 - fx) + g[i + 1] * fx) * (1 - fy) + (g[i + W] * (1 - fx) + g[i + W + 1] * fx) * fy;
+  }
+
+  /* walls: a cage is outlined by a dashed line just inside its cells, so a wall between two cells shows as a line
+     running along the edge a little inside each of them. One side is enough: a coloured selection can hide the other.
+     Vertical edges are measured on the lower part of the cells and horizontal ones on the right part, away from the
+     sums in the top left corners. */
+  function walls(G, quad) {
+    const map = homography(quad);
+    const side = (dist(quad[0], quad[1]) + dist(quad[1], quad[2]) + dist(quad[2], quad[3]) + dist(quad[3], quad[0])) / 4;
+    const S = clamp(Math.round((2 * side) / 9), 40, 80), M = Math.round(0.15 * S), N = 9 * S + 1 + 2 * M;
+    const w = new Float32Array(N * N);
+    for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) { const [x, y] = map((u - M) / (9 * S), (v - M) / (9 * S)); w[v * N + u] = bilinear(G, x, y); }
+    const dm = clamp(Math.round(S / 12), 3, 7), rv = response(w, N, N, false, dm), rh = response(w, N, N, true, dm);
+    const U = [], V = [], rad = Math.max(2, Math.round(0.06 * S));
+    for (const k of [0, 3, 6, 9]) {
+      U[k] = refine(rv, N, N, true, M + k * S, M, M + 9 * S, rad);
+      V[k] = refine(rh, N, N, false, M + k * S, M, M + 9 * S, rad);
+    }
+    for (const k of [1, 2, 4, 5, 7, 8]) { const a = k - (k % 3); U[k] = U[a] + ((U[a + 3] - U[a]) * (k % 3)) / 3; V[k] = V[a] + ((V[a + 3] - V[a]) * (k % 3)) / 3; }
+    const T = 22;
+    const colFrac = (x, y0, y1) => { let n = 0; for (let y = y0; y <= y1; y++) if (rv[y * N + x] > T || rv[y * N + x + 1] > T) n++; return n / (y1 - y0 + 1); };
+    const rowFrac = (y, x0, x1) => { let n = 0; for (let x = x0; x <= x1; x++) if (rh[y * N + x] > T || rh[(y + 1) * N + x] > T) n++; return n / (x1 - x0 + 1); };
+    const band = (f, a, b) => { let m = 0; for (let p = Math.ceil(a); p + 1 <= Math.floor(b); p++) m = Math.max(m, f(p)); return m; };
+    const right = new Float32Array(81), down = new Float32Array(81);
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      if (c < 8) {
+        const x = U[c + 1], cs = (U[c + 2] - U[c]) / 2, o1 = Math.max(1.5, 0.04 * cs), o2 = 0.27 * cs;
+        const y0 = Math.round(V[r] + 0.42 * (V[r + 1] - V[r])), y1 = Math.round(V[r] + 0.85 * (V[r + 1] - V[r]));
+        const f = p => colFrac(p, y0, y1);
+        right[r * 9 + c] = Math.max(band(f, x - o2, x - o1), band(f, x + o1, x + o2));
+      }
+      if (r < 8) {
+        const y = V[r + 1], cs = (V[r + 2] - V[r]) / 2, o1 = Math.max(1.5, 0.04 * cs), o2 = 0.27 * cs;
+        const x0 = Math.round(U[c] + 0.58 * (U[c + 1] - U[c])), x1 = Math.round(U[c] + 0.9 * (U[c + 1] - U[c]));
+        const f = p => rowFrac(p, x0, x1);
+        down[r * 9 + c] = Math.max(band(f, y - o2, y - o1), band(f, y + o1, y + o2));
+      }
+    }
+    return { right, down };
+  }
+  // the cut between "no line" and "line" scores: the widest gap in the middle range of the sorted scores
+  function cut(sc) {
+    const v = [...sc].sort((a, b) => a - b);
+    let best = 0.35, gap = -1;
+    for (let k = 1; k < v.length; k++) {
+      const m = (v[k] + v[k - 1]) / 2;
+      if (m < 0.15 || m > 0.65) continue;
+      if (v[k] - v[k - 1] > gap) { gap = v[k] - v[k - 1]; best = m; }
+    }
+    return best;
+  }
+
+  /* sums: small dark marks of one common height near the top left corner of a cell; read from the original
+     picture so the tiny digits keep every pixel */
+  function marks(G, quad) {
+    const { g, W, H } = G, map = homography(quad);
+    const cellPx = (dist(quad[0], quad[1]) + dist(quad[1], quad[2]) + dist(quad[2], quad[3]) + dist(quad[3], quad[0])) / 36;
+    const all = [];
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const box = (a0, b0, a1, b1) => {
+        const P = [map((c + a0) / 9, (r + b0) / 9), map((c + a1) / 9, (r + b0) / 9), map((c + a1) / 9, (r + b1) / 9), map((c + a0) / 9, (r + b1) / 9)];
+        return [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))];
+      };
+      const [bx0, by0, bx1, by1] = box(0.05, 0.05, 0.95, 0.95).map((v, k) => clamp(k < 2 ? Math.ceil(v) : Math.floor(v), 0, (k % 2 ? H : W) - 1));
+      const hd = box(0.02, 0.02, 0.68, 0.55);
+      const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+      if (bw < 6 || bh < 6) continue;
+      const vals = [];
+      for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) vals.push(g[y * W + x]);
+      vals.sort((a, b) => a - b);
+      const bg = vals[Math.floor(vals.length * 0.75)], dark = vals[0];
+      if (bg - dark < 50) continue;
+      // pixels a little darker than the paper join up into parts
+      const ts = bg - Math.max(30, 0.45 * (bg - dark)), tl = bg - Math.max(15, 0.15 * (bg - dark)), seen = new Uint8Array(bw * bh);
+      for (let y0 = 0; y0 < bh; y0++) for (let x0 = 0; x0 < bw; x0++) {
+        if (seen[y0 * bw + x0] || g[(by0 + y0) * W + bx0 + x0] >= tl) continue;
+        const pix = [], st = [y0 * bw + x0];
+        seen[y0 * bw + x0] = 1;
+        while (st.length) {
+          const k = st.pop(), x = k % bw, y = (k / bw) | 0;
+          pix.push(k);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) continue;
+            const kk = yy * bw + xx;
+            if (!seen[kk] && g[(by0 + yy) * W + bx0 + xx] < tl) { seen[kk] = 1; st.push(kk); }
+          }
+        }
+        let x0b = 1e9, x1b = -1, y0b = 1e9, y1b = -1;
+        for (const k of pix) { const x = k % bw, y = (k / bw) | 0; if (x < x0b) x0b = x; if (x > x1b) x1b = x; if (y < y0b) y0b = y; if (y > y1b) y1b = y; }
+        const X0 = bx0 + x0b, X1 = bx0 + x1b, Y0 = by0 + y0b, Y1 = by0 + y1b;
+        if (X0 < hd[0] || X1 > hd[2] || Y0 < hd[1] || Y1 > hd[3]) continue;
+        const w = X1 - X0 + 1, h = Y1 - Y0 + 1;
+        if (h > 0.45 * cellPx || w > 0.4 * cellPx) continue;
+        const ip = pix.map(k => (by0 + ((k / bw) | 0)) * W + bx0 + (k % bw));
+        all.push({ cell: r * 9 + c, x0: X0, x1: X1, y0: Y0, y1: Y1, w, h, n: pix.length, pix: ip, bg, ts, cx: box(0, 0, 1, 1) });
+      }
+    }
+    // columns holding clearly dark pixels: a dashed cage line has one, a digit (even a broken one) more
+    const strongCols = (pix, ts) => new Set(pix.filter(k => g[k] < ts).map(k => k % W)).size;
+    // a part dark in one column only, or a narrow one, is a 1 when it runs unbroken from top to bottom: stacked
+    // dashes of a cage line leave empty rows between them
+    const digitLike = m => {
+      const n = strongCols(m.pix, m.ts);
+      if (!n) return false;
+      if (n > 1 && m.w > 0.45 * m.h) return true;
+      return new Set(m.pix.map(k => (k / W) | 0)).size === m.h;
+    };
+    // the common height of the sum digits, taken from the wider marks: the narrow dashes of cage lines can outnumber them
+    const hs = all.filter(m => strongCols(m.pix, m.ts) > 0 && m.w >= Math.max(2, 0.3 * m.h) && m.h >= Math.max(4, 0.1 * cellPx)).map(m => m.h).sort((a, b) => a - b);
+    if (!hs.length) return { cells: [], Hd: 0 };
+    const Hd = hs[hs.length >> 1], tol = Math.max(1.5, 0.22 * Hd);
+    const byCell = new Map();
+    for (const m of all) {
+      if (!byCell.has(m.cell)) byCell.set(m.cell, []);
+      byCell.get(m.cell).push({ ...m });
+    }
+    const cells = [];
+    for (const [cell, ps] of byCell) {
+      // pieces of one broken digit (sharing columns, together no bigger than a digit) join up
+      for (let again = true; again; ) {
+        again = false;
+        for (let i = 0; i < ps.length && !again; i++) for (let j = i + 1; j < ps.length && !again; j++) {
+          const q = ps[i], m = ps[j];
+          if (overlap(q.x0, q.x1 + 1, m.x0, m.x1 + 1) < 0.5 * Math.min(q.w, m.w) || Math.max(q.y1, m.y1) - Math.min(q.y0, m.y0) + 1 > Hd + tol || Math.max(q.x1, m.x1) - Math.min(q.x0, m.x0) + 1 > Hd) continue;
+          q.x0 = Math.min(q.x0, m.x0); q.x1 = Math.max(q.x1, m.x1); q.y0 = Math.min(q.y0, m.y0); q.y1 = Math.max(q.y1, m.y1);
+          q.w = q.x1 - q.x0 + 1; q.h = q.y1 - q.y0 + 1; q.pix = q.pix.concat(m.pix); q.n += m.n;
+          ps.splice(j, 1);
+          again = true;
+        }
+      }
+      // two digits run together (a blurred picture) come apart at their thinnest column
+      const parts = [];
+      for (const m of ps) {
+        if (m.w > 1.05 * Hd && m.w <= 2.4 * Hd && Math.abs(m.h - Hd) <= tol) {
+          const col = new Float32Array(m.w);
+          for (const k of m.pix) col[(k % W) - m.x0] += Math.max(0, m.bg - g[k]);
+          let at = -1, least = Infinity;
+          for (let x = Math.round(0.3 * m.w); x <= Math.round(0.7 * m.w); x++) if (col[x] < least) { least = col[x]; at = x; }
+          for (const side of [m.pix.filter(k => (k % W) - m.x0 < at), m.pix.filter(k => (k % W) - m.x0 > at)]) {
+            if (!side.length) continue;
+            const xs = side.map(k => k % W), ys = side.map(k => (k / W) | 0);
+            const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+            parts.push({ ...m, pix: side, n: side.length, x0, x1, y0, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+          }
+        } else parts.push(m);
+      }
+      const js = parts.filter(m => Math.abs(m.h - Hd) <= tol && m.w <= 0.3 * cellPx && digitLike(m));
+      if (!js.length) continue;
+      // the sum is the top row of marks, read from its left; the dashes of a cage line run below it
+      const top = js.reduce((a, b) => (b.y0 < a.y0 - 0.25 * Hd || (Math.abs(b.y0 - a.y0) <= 0.25 * Hd && b.x0 < a.x0) ? b : a));
+      const inRow = js.filter(m => overlap(top.y0, top.y1 + 1, m.y0, m.y1 + 1) >= 0.5 * Hd).sort((a, b) => a.x0 - b.x0);
+      const first = inRow[0], cx = first.cx, cw = cx[2] - cx[0];
+      if (first.x0 - cx[0] > 0.45 * cw || first.y0 - cx[1] > 0.4 * (cx[3] - cx[1])) continue;
+      const row = [first];
+      for (const m of inRow.slice(1)) if (row.length < 2 && m.x0 - row[row.length - 1].x1 <= 0.9 * Hd) row.push(m);
+      cells.push({ cell, glyphs: row.map(m => glyph(G, m)) });
+    }
+    return { cells: cells.sort((a, b) => a.cell - b.cell), Hd };
+  }
+  // a mark as ink amounts (0..1) in its bounding box; only its own pixels and their neighbours count
+  function glyph(G, m) {
+    const { g, W } = G, w = m.w, h = m.h, a = new Float32Array(w * h), mask = new Uint8Array(w * h);
+    let dark = 255, ink = 0;
+    for (const k of m.pix) { const x = (k % W) - m.x0, y = ((k / W) | 0) - m.y0; mask[y * w + x] = 1; if (g[k] < dark) dark = g[k]; }
+    const span = Math.max(1, m.bg - dark);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let near = 0;
+      for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1 && !near; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && mask[yy * w + xx]) near = 1; }
+      if (near) ink += a[y * w + x] = clamp((m.bg - g[(m.y0 + y) * W + m.x0 + x]) / span, 0, 1);
+    }
+    return { w, h, a, ink };
+  }
+
+  /* digit shapes in common fonts (this game's own JetBrains Mono too, when the page has it), plus the bare stroke "1"
+     many apps draw */
+  let TPL = null;
+  function templates() {
+    if (TPL) return TPL;
+    const fonts = ['Arial', 'Helvetica', 'Roboto', 'Segoe UI', 'Open Sans', 'Lato', 'Verdana', 'Tahoma', 'Trebuchet MS', 'system-ui', 'sans-serif', 'Georgia', 'Times New Roman', 'serif', 'Courier New', 'monospace', 'JetBrains Mono'];
+    const generic = ['system-ui', 'sans-serif', 'serif', 'monospace'], Z = 96, cv = document.createElement('canvas');
+    cv.width = cv.height = Z;
+    const x = cv.getContext('2d', { willReadFrequently: true }), seen = new Set();
+    TPL = [];
+    const grab = d => {
+      const id = x.getImageData(0, 0, Z, Z).data;
+      let x0 = Z, x1 = -1, y0 = Z, y1 = -1;
+      for (let y = 0; y < Z; y++) for (let xx = 0; xx < Z; xx++) if (id[(y * Z + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return;
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, a = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) a[y * w + xx] = id[((y0 + y) * Z + x0 + xx) * 4 + 3] / 255;
+      const key = d + ':' + w + 'x' + h + ':' + Array.from(a.filter((_, k) => k % 5 === 0), v => Math.round(v * 9)).join('');
+      if (!seen.has(key)) { seen.add(key); TPL.push({ d, w, h, a }); }
+    };
+    x.fillStyle = '#000'; x.textBaseline = 'alphabetic';
+    for (const f of fonts) for (const wt of [400, 500, 700]) for (let d = 0; d <= 9; d++) {
+      x.clearRect(0, 0, Z, Z);
+      x.font = `${wt} 64px ${generic.includes(f) ? f : '"' + f + '"'}`;
+      x.fillText(String(d), 16, 78);
+      grab(d);
+    }
+    for (const sw of [6, 9]) for (const flag of [0, 1]) {
+      x.clearRect(0, 0, Z, Z);
+      x.fillRect(40, 32, sw, 46);
+      if (flag) { x.beginPath(); x.moveTo(40 + sw, 32); x.lineTo(40, 32); x.lineTo(27, 44); x.lineTo(27, 44 + sw * 0.9); x.lineTo(40, 32 + sw * 1.3); x.closePath(); x.fill(); }
+      grab(1);
+    }
+    return TPL;
+  }
+  // area-average src (sw × sh) to dw × dh
+  function resample(src, sw, sh, dw, dh) {
+    const out = new Float32Array(dw * dh), fx = sw / dw, fy = sh / dh;
+    for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) {
+      const X0 = x * fx, X1 = (x + 1) * fx, Y0 = y * fy, Y1 = (y + 1) * fy;
+      let s = 0, a = 0;
+      for (let sy = Math.floor(Y0); sy < Math.min(sh, Math.ceil(Y1)); sy++) {
+        const wy = Math.min(Y1, sy + 1) - Math.max(Y0, sy);
+        for (let sx = Math.floor(X0); sx < Math.min(sw, Math.ceil(X1)); sx++) {
+          const wx = Math.min(X1, sx + 1) - Math.max(X0, sx);
+          s += src[sy * sw + sx] * wx * wy; a += wx * wy;
+        }
+      }
+      out[y * dw + x] = a ? s / a : 0;
+    }
+    return out;
+  }
+  // how unlike each digit a mark looks (lower is closer)
+  function looks(q) {
+    const out = new Array(10).fill(9);
+    for (const t of templates()) {
+      const r = resample(t.a, t.w, t.h, q.w, q.h);
+      let s = 0;
+      for (let k = 0; k < r.length; k++) s += Math.abs(r[k] - q.a[k]);
+      s = s / r.length + 0.25 * Math.abs(Math.log(q.w / q.h / (t.w / t.h)));
+      if (s < out[t.d]) out[t.d] = s;
+    }
+    return out;
+  }
+  /* the sums a cage of k cells may hold (k different digits) with what each costs: how much worse its digits look
+     than the closest digit for each mark (looks: per mark, how unlike each digit it is). A cage without marks, or
+     whose marks fit no possible sum, gets every possible sum at one higher price. */
+  const lo = k => (k * (k + 1)) / 2, hi = k => (k * (19 - k)) / 2;
+  function options(k, looks) {
+    const fits = s => k <= 9 && s >= lo(k) && s <= hi(k), any = c => [...Array(46).keys()].filter(fits).map(s => ({ s, c }));
+    if (!looks || !looks.length || looks.length > 2) return any(0.6);
+    const L = looks.map(l => { const m = Math.min(...l); return l.map(v => v - m); }), o = [];
+    if (L.length === 1) for (let d = 1; d <= 9; d++) o.push({ s: d, c: L[0][d] });
+    else for (let a = 1; a <= 4; a++) for (let b = 0; b <= 9; b++) if (a * 10 + b <= 45) o.push({ s: a * 10 + b, c: L[0][a] + L[1][b] });
+    const ok = o.filter(x => fits(x.s)).sort((a, b) => a.c - b.c);
+    if (!ok.length) return any(0.8);
+    return ok.filter(x => x.c <= ok[0].c + 0.6).slice(0, 12).map(x => ({ s: x.s, c: +x.c.toFixed(4) }));
+  }
+
+  // walls and sum marks inside the quad; wall scores are split at the widest gap
+  function read(G, quad) {
+    const wl = walls(G, quad), sc = [];
+    for (let i = 0; i < 81; i++) { if (i % 9 < 8) sc.push(wl.right[i]); if (i < 72) sc.push(wl.down[i]); }
+    const t = cut(sc), right = new Uint8Array(81), down = new Uint8Array(81);
+    for (let i = 0; i < 81; i++) { right[i] = i % 9 < 8 && wl.right[i] > t ? 1 : 0; down[i] = i < 72 && wl.down[i] > t ? 1 : 0; }
+    const mk = marks(G, quad);
+    return { right, down, texts: mk.cells, Hd: mk.Hd };
+  }
+
+  return { grayOf, findGrid, read, options, looks, homography };
+})();
+
+/* the importer: a picture in, the grid found, walls and sums read, sums settled by the solver, then the player
+   checks and fixes the reading on a preview before playing it */
+const IM = { G: null, cv: null, quad: null, found: false, sc: 1, right: null, down: null, marks: new Map(), typed: new Map(), cages: [], sums: [], best: [], unsure: [], state: '', tries: 0, sel: 40, buf: '', bufAt: 0, bufCage: -1, job: 0, w: null, soonT: 0 };
+const impEl = $('#imp'), impCv = $('#impCv'), impPv = $('#impPv'), impSum = $('#impSum');
+const impOpen = () => !impEl.hidden;
+const sumRange = k => [(k * (k + 1)) / 2, (k * (19 - k)) / 2];
+function openImp() {
+  impEl.hidden = false;
+  impView();
+  (IM.G ? impPv : $('.impbox')).focus({ preventScroll: true });
+}
+function closeImp() {
+  impStop();
+  impEl.hidden = true;
+  impEl.classList.remove('over');
+  boardEl.focus({ preventScroll: true });
+}
+function impStop() { IM.job++; clearTimeout(IM.soonT); if (IM.w) { IM.w.terminate(); IM.w = null; } }
+function impView() {
+  const has = !!IM.G;
+  $('#impDrop').hidden = has; $('#impWork').hidden = !has; $('#impAgain').hidden = !has;
+  if (has) { impDrawSrc(); impDrawPv(); }
+  impStatus();
+}
+function impSay(t, cls) { $('#impMsg').replaceChildren(el('span', cls || '', t)); }
+
+// the game's own digit font, so its shapes join the ones the reader compares against (no wait past 1.5 s)
+let impFontP = null;
+const impFont = () => impFontP || (impFontP = Promise.race([
+  Promise.all(['400', '500', '700'].map(w => (document.fonts ? document.fonts.load(w + ' 64px "JetBrains Mono"') : null))).catch(() => {}),
+  new Promise(r => setTimeout(r, 1500))
+]));
+function impFile(f) {
+  if (!f || !/^image\//.test(f.type)) return toast('Tệp này không phải ảnh');
+  impStop();
+  const url = URL.createObjectURL(f), img = new Image(), job = IM.job, font = impFont();
+  impSay('Đang đọc ảnh…');
+  img.onload = () => font.then(() => setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (job !== IM.job) return;
+    const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const W = Math.max(8, Math.round(img.naturalWidth * sc)), H = Math.max(8, Math.round(img.naturalHeight * sc));
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, W, H);
+    let G;
+    try { G = CV.grayOf(x.getImageData(0, 0, W, H)); } catch (e) { return impSay('Không đọc được ảnh này', 'bad'); }
+    const grid = CV.findGrid(G);
+    Object.assign(IM, { G, cv, quad: grid.quad, found: grid.found, sel: 40 });
+    impRead();
+    impPv.focus({ preventScroll: true });
+  }, 20));
+  img.onerror = () => { URL.revokeObjectURL(url); impSay('Không mở được ảnh này', 'bad'); };
+  img.src = url;
+}
+// walls and sum marks inside the frame; sums the player typed are dropped, since the cells may have moved
+function impRead() {
+  const rd = CV.read(IM.G, IM.quad);
+  IM.right = rd.right; IM.down = rd.down;
+  IM.marks = new Map(rd.texts.map(t => [t.cell, t.glyphs.map(CV.looks)]));
+  IM.typed = new Map(); IM.cages = []; IM.sums = [];
+  impView();
+  impSolve();
+}
+/* cages from the walls; each one's sum is what the player typed into it, else the marks in its top left cell (or
+   in another of its cells); the solver then picks the likeliest sums that give exactly one solution */
+function impSolve() {
+  impStop();
+  const old = new Map(IM.cages.map((c, k) => [c.cells.join(), IM.sums[k]]));
+  IM.cages = KS.cagesOfWalls(IM.right, IM.down).map(cells => {
+    const t = cells.find(i => IM.typed.has(i)), m = IM.marks.has(cells[0]) ? cells[0] : cells.find(i => IM.marks.has(i));
+    return { cells, typed: t == null ? null : IM.typed.get(t), mark: m };
+  });
+  IM.sums = IM.cages.map(c => (c.typed != null ? c.typed : old.has(c.cells.join()) ? old.get(c.cells.join()) : null));
+  IM.unsure = IM.cages.map(() => false); IM.tries = 0;
+  // each cage's closest reading of its marks, shown even when the search cannot run yet
+  const opts = IM.cages.map(c => (c.typed != null ? [{ s: c.typed, c: 0 }] : CV.options(c.cells.length, c.mark == null ? null : IM.marks.get(c.mark))));
+  IM.best = opts.map((o, k) => (IM.cages[k].mark == null && IM.cages[k].typed == null ? null : o.length ? o[0].s : null));
+  const big = IM.cages.find(c => c.cells.length > 9), odd = IM.cages.find(c => c.typed != null && (c.typed < sumRange(c.cells.length)[0] || c.typed > sumRange(c.cells.length)[1]));
+  const free = IM.cages.filter(c => c.typed == null && c.mark == null);
+  if (big) IM.state = 'big';
+  else if (odd) IM.state = 'odd';
+  else if (free.length > 2) IM.state = 'free';
+  else {
+    IM.state = 'busy';
+    impSearch(IM.cages.map((c, k) => ({ cells: c.cells, opts: opts[k] })));
+  }
+  impDrawPv(); impStatus();
+}
+const impSolveSoon = () => { clearTimeout(IM.soonT); IM.soonT = setTimeout(impSolve, 400); };
+function impSearch(cages) {
+  const job = IM.job, local = () => setTimeout(() => job === IM.job && impDone(KS.findSums(cages, 800, 2500)), 30);
+  try { IM.w = new Worker('engine.js'); } catch (e) { IM.w = null; }
+  if (!IM.w) return local();
+  IM.w.onmessage = e => {
+    const d = e.data || {};
+    if (job !== IM.job) return;
+    if (d.first && IM.state === 'busy') { IM.sums = d.first; impDrawPv(); }
+    if (d.sums) { IM.w.terminate(); IM.w = null; impDone(d.sums); }
+  };
+  IM.w.onerror = ev => { if (ev && ev.preventDefault) ev.preventDefault(); if (job !== IM.job) return; IM.w = null; local(); };
+  IM.w.postMessage({ id: job, sums: cages, tries: 6000, ms: 12000 });
+}
+function impDone(r) {
+  if (!r || !r.first) { IM.state = 'none'; impDrawPv(); return impStatus(); }
+  IM.sums = r.found ? r.sums : r.first; IM.tries = r.tries;
+  // sums that differ from the closest reading of their marks: guessed by the solver, worth a second look
+  IM.unsure = IM.sums.map((s, k) => IM.cages[k].typed == null && s !== IM.best[k]);
+  IM.state = r.found ? 'ok' : 'fail';
+  impDrawPv(); impStatus();
+}
+function impStatus() {
+  $('#impGo').disabled = IM.state !== 'ok' || !IM.G;
+  if (!IM.G) return impSay('');
+  const n = IM.cages.length, unsure = IM.unsure.filter(Boolean).length, grid = IM.found ? '' : 'Không thấy rõ lưới 9×9: kéo 4 góc khung xanh cho khớp lưới. ';
+  const big = IM.cages.find(c => c.cells.length > 9), odd = IM.cages.find(c => c.typed != null && (c.typed < sumRange(c.cells.length)[0] || c.typed > sumRange(c.cells.length)[1]));
+  const free = IM.cages.filter(c => c.typed == null && c.mark == null).length;
+  if (IM.state === 'big') return impSay(`${grid}Lồng ở ${cellName(big.cells[0])} có ${big.cells.length} ô, quá 9: còn nét lồng chưa thấy. Bấm sát cạnh giữa hai ô để tách.`, 'bad');
+  if (IM.state === 'odd') { const [a, b] = sumRange(odd.cells.length); return impSay(`Lồng ${odd.cells.length} ô ở ${cellName(odd.cells[0])} chỉ có thể có tổng từ ${a} đến ${b}, không thể là ${odd.typed}.`, 'bad'); }
+  if (IM.state === 'free') return impSay(`${grid}Chưa đọc được tổng của ${free} lồng (dấu ?). Bấm vào từng lồng rồi gõ tổng.`, 'warn');
+  if (IM.state === 'busy') return impSay(`${grid}Đọc được ${n} lồng. Đang dò tổng các lồng sao cho đề có đúng một lời giải…`);
+  if (IM.state === 'none') return impSay(`${grid}Không có cách đọc nào cho các tổng cộng lại đủ 405. Xem lại nét lồng và các tổng đã gõ.`, 'bad');
+  if (IM.state === 'fail') return impSay(`${grid}Chưa ra đề có đúng một lời giải. Sửa nét lồng (bấm sát cạnh giữa hai ô) hoặc tổng sai (bấm vào lồng rồi gõ số), máy sẽ dò lại.`, 'bad');
+  if (IM.state === 'ok') return impSay(`Đọc xong: ${n} lồng, tổng 405, đề có đúng một lời giải.${unsure ? ` ${unsure} tổng tô cam do máy suy ra, khác chữ nhìn thấy: xem lại cho chắc.` : ''}`, 'ok');
+  impSay('');
+}
+
+function impColors() {
+  const probe = el('i');
+  document.body.append(probe);
+  const get = v => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+  const c = { bg: get('--ed'), ink: get('--ink'), grid: get('--grid'), box: get('--box'), cage: get('--cage'), num: get('--num'), err: get('--err'), warn: get('--combo'), sel: get('--sel'), focus: get('--focus') };
+  probe.remove();
+  c.bad = c.err.replace(/^rgb\((.*)\)$/, 'rgba($1, 0.16)');
+  return c;
+}
+// the picture with the frame over the grid; drag a corner, or the whole frame
+function impDrawSrc() {
+  if (!IM.G) return;
+  const maxW = Math.max(160, impCv.parentElement.clientWidth - 2), sc = Math.min(maxW / IM.G.W, 460 / IM.G.H, 4);
+  const w = Math.round(IM.G.W * sc), h = Math.round(IM.G.H * sc), dpr = devicePixelRatio || 1;
+  impCv.style.width = w + 'px'; impCv.style.height = h + 'px';
+  impCv.width = Math.round(w * dpr); impCv.height = Math.round(h * dpr);
+  IM.sc = sc;
+  const x = impCv.getContext('2d'), col = impColors(), map = CV.homography(IM.quad), P = (u, v) => map(u, v).map(t => t * sc);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.imageSmoothingEnabled = sc < 1;
+  x.drawImage(IM.cv, 0, 0, w, h);
+  x.strokeStyle = col.focus;
+  for (let k = 0; k <= 9; k++) {
+    x.lineWidth = k % 3 ? 1 : 2; x.globalAlpha = k % 3 ? 0.5 : 0.95;
+    x.beginPath(); x.moveTo(...P(k / 9, 0)); x.lineTo(...P(k / 9, 1)); x.moveTo(...P(0, k / 9)); x.lineTo(...P(1, k / 9)); x.stroke();
+  }
+  x.globalAlpha = 1;
+  for (const q of IM.quad) { x.beginPath(); x.arc(q[0] * sc, q[1] * sc, 6, 0, 2 * Math.PI); x.fillStyle = col.focus; x.fill(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke(); }
+}
+// the puzzle as read: dashed cages, sums (orange: guessed by the solver, red ?: not read), the chosen cage tinted
+const PV_M = 8;
+function impDrawPv() {
+  if (!IM.G) return;
+  const size = Math.max(180, Math.min(impPv.parentElement.clientWidth - 2, 460)), dpr = devicePixelRatio || 1, m = PV_M, C = (size - 2 * m) / 9;
+  impPv.style.width = impPv.style.height = size + 'px';
+  impPv.width = impPv.height = Math.round(size * dpr);
+  const x = impPv.getContext('2d'), col = impColors(), of = new Int16Array(81).fill(-1);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.fillStyle = col.bg; x.fillRect(0, 0, size, size);
+  IM.cages.forEach((c, k) => c.cells.forEach(i => (of[i] = k)));
+  // a cage's sum: the one found, else (no search running) the closest reading of its marks
+  const busy = IM.state === 'busy', shown = IM.cages.map((c, k) => (IM.sums[k] != null ? IM.sums[k] : busy ? null : IM.best[k]));
+  const selC = of[IM.sel], fills = new Array(IM.cages.length).fill(null);
+  IM.cages.forEach((c, k) => { fills[k] = k === selC ? col.sel : c.cells.length > 9 || (shown[k] == null && !busy) ? col.bad : null; });
+  fills.forEach((f, k) => { if (f) { x.fillStyle = f; for (const i of IM.cages[k].cells) x.fillRect(m + COL[i] * C, m + ROW[i] * C, C, C); } });
+  for (let k = 0; k <= 9; k++) {
+    x.strokeStyle = k % 3 ? col.grid : col.box; x.lineWidth = k % 3 ? 1 : 2;
+    x.beginPath(); x.moveTo(m + k * C, m); x.lineTo(m + k * C, m + 9 * C); x.moveTo(m, m + k * C); x.lineTo(m + 9 * C, m + k * C); x.stroke();
+  }
+  if (IM.cages.length) {
+    x.strokeStyle = col.cage; x.lineWidth = 1.2; x.setLineDash([3, 3]);
+    x.beginPath();
+    for (const sg of segsOf(IM.cages, of, 0)) {
+      for (const [r, a, b] of sg.H) { x.moveTo(m + a * C, m + r * C); x.lineTo(m + b * C, m + r * C); }
+      for (const [c, a, b] of sg.V) { x.moveTo(m + c * C, m + a * C); x.lineTo(m + c * C, m + b * C); }
+    }
+    x.stroke(); x.setLineDash([]);
+  }
+  const fs = Math.max(9, Math.round(C * 0.27));
+  x.font = `600 ${fs}px "JetBrains Mono", Consolas, monospace`; x.textBaseline = 'top';
+  IM.cages.forEach((cg, k) => {
+    const i = cg.cells[0], s = shown[k], t = s == null ? (busy ? '…' : '?') : String(s);
+    const tx = m + COL[i] * C + C * 0.07, ty = m + ROW[i] * C + C * 0.06, w = x.measureText(t).width;
+    // clear the dashes under the sum, keeping the cage's tint
+    x.fillStyle = col.bg; x.fillRect(tx - 1, ty - 1, w + 3, fs + 2);
+    if (fills[k]) { x.fillStyle = fills[k]; x.fillRect(tx - 1, ty - 1, w + 3, fs + 2); }
+    x.fillStyle = s == null ? col.err : cg.typed != null ? col.ink : IM.unsure[k] ? col.warn : col.num;
+    x.fillText(t, tx, ty);
+  });
+  // the chosen cell, and its cage's sum in the box below (left alone while the player types there)
+  x.strokeStyle = col.focus; x.lineWidth = 2;
+  x.strokeRect(m + COL[IM.sel] * C + 1, m + ROW[IM.sel] * C + 1, C - 2, C - 2);
+  $('#impSumL').textContent = selC >= 0 ? `Tổng lồng ở ${cellName(IM.cages[selC].cells[0])}` : 'Tổng của lồng đang chọn';
+  if (document.activeElement !== impSum) impSum.value = selC >= 0 && shown[selC] != null ? String(shown[selC]) : '';
+}
+function impPlay() {
+  if (IM.state !== 'ok') return;
+  const code = parseCode('I-' + KS.encodeCages(IM.cages.map((c, k) => ({ cells: c.cells, sum: IM.sums[k] }))));
+  if (!code) return toast('Đề chưa hợp lệ');
+  closeImp();
+  if (code === curCode()) return toast('Bạn đang ở đề này rồi');
+  openCode(code);
+}
+const inQuad = (q, px, py) => { let s = 0; for (let k = 0; k < 4; k++) { const [ax, ay] = q[k], [bx, by] = q[(k + 1) % 4], z = (bx - ax) * (py - ay) - (by - ay) * (px - ax); if (z) { if (s && Math.sign(z) !== s) return false; s = Math.sign(z); } } return true; };
+let impDrag = null;
+const impAt = e => { const r = impCv.getBoundingClientRect(); return [(e.clientX - r.left) / IM.sc, (e.clientY - r.top) / IM.sc]; };
+impCv.addEventListener('pointerdown', e => {
+  if (!IM.G) return;
+  const [px, py] = impAt(e), near = IM.quad.map((q, k) => [Math.hypot(q[0] - px, q[1] - py) * IM.sc, k]).sort((a, b) => a[0] - b[0])[0];
+  if (near[0] <= 18) impDrag = { k: near[1] };
+  else if (inQuad(IM.quad, px, py)) impDrag = { k: -1, x: px, y: py, q: IM.quad.map(p => p.slice()) };
+  else return;
+  impCv.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+impCv.addEventListener('pointermove', e => {
+  if (!impDrag) return;
+  const [px, py] = impAt(e), cx = v => Math.min(IM.G.W - 1, Math.max(0, v)), cy = v => Math.min(IM.G.H - 1, Math.max(0, v));
+  if (impDrag.k >= 0) IM.quad[impDrag.k] = [cx(px), cy(py)];
+  else IM.quad = impDrag.q.map(([a, b]) => [cx(a + px - impDrag.x), cy(b + py - impDrag.y)]);
+  impDrawSrc();
+});
+const impDrop = () => { if (!impDrag) return; impDrag = null; IM.found = true; impStop(); impSay('Đang đọc lại…'); setTimeout(impRead, 20); };
+impCv.addEventListener('pointerup', impDrop);
+impCv.addEventListener('pointercancel', impDrop);
+// on the preview: a click close to an edge between two cells joins or splits their cages, elsewhere it picks a cage
+impPv.addEventListener('pointerdown', e => {
+  if (!IM.G || !IM.cages.length) return;
+  const r = impPv.getBoundingClientRect(), C = (r.width - 2 * PV_M) / 9, fx = (e.clientX - r.left - PV_M) / C, fy = (e.clientY - r.top - PV_M) / C;
+  if (fx < 0 || fy < 0 || fx >= 9 || fy >= 9) return;
+  const c = Math.floor(fx), row = Math.floor(fy), lx = fx - c, ly = fy - row, i = row * 9 + c, d = Math.min(lx, 1 - lx, ly, 1 - ly);
+  e.preventDefault();
+  impPv.focus({ preventScroll: true });
+  IM.sel = i; IM.buf = '';
+  if (d < 0.2) {
+    const edge = d === lx ? (c > 0 ? ['right', i - 1] : null) : d === 1 - lx ? (c < 8 ? ['right', i] : null) : d === ly ? (row > 0 ? ['down', i - 9] : null) : row < 8 ? ['down', i] : null;
+    if (edge) { IM[edge[0]][edge[1]] ^= 1; return impSolve(); }
+  }
+  impDrawPv();
+});
+// a sum the player gives a cage (null: back to what was read); nothing to play until the search has run again
+function impSetSum(k, v) {
+  const cg = IM.cages[k];
+  if (!cg) return;
+  cg.cells.forEach(i => IM.typed.delete(i));
+  if (v == null) return impSolve();
+  IM.typed.set(cg.cells[0], v);
+  cg.typed = v; IM.sums[k] = v; IM.unsure[k] = false;
+  impStop(); IM.state = 'busy';
+  impDrawPv(); impStatus();
+  impSolveSoon();
+}
+// the same from a text box, for phones (no keys to type on the picture)
+impSum.addEventListener('input', () => {
+  const v = impSum.value.replace(/\D/g, '').slice(0, 2), k = IM.cages.findIndex(cg => cg.cells.includes(IM.sel)), cg = IM.cages[k];
+  impSum.value = v;
+  if (!cg) return;
+  if (!v) { if (cg.cells.some(i => IM.typed.has(i))) impSetSum(k, null); return; }
+  if (+v >= 1 && +v <= 45) impSetSum(k, +v);
+});
+impSum.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); impPv.focus({ preventScroll: true }); } });
+impPv.addEventListener('keydown', e => {
+  if (!IM.cages.length) return;
+  const mv = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key], r = ROW[IM.sel], c = COL[IM.sel];
+  if (mv) {
+    e.preventDefault();
+    IM.sel = mv === -9 ? ((r + 8) % 9) * 9 + c : mv === 9 ? ((r + 1) % 9) * 9 + c : mv === -1 ? r * 9 + (c + 8) % 9 : r * 9 + (c + 1) % 9;
+    IM.buf = '';
+    return impDrawPv();
+  }
+  const k = IM.cages.findIndex(cg => cg.cells.includes(IM.sel)), cg = IM.cages[k];
+  if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    // a second digit soon after the first makes a two-digit sum
+    let b = IM.bufCage === k && IM.buf.length === 1 && Date.now() - IM.bufAt < 1500 ? IM.buf + e.key : e.key;
+    if (+b > 45) b = e.key;
+    IM.buf = b === '0' ? '' : b; IM.bufAt = Date.now(); IM.bufCage = k;
+    if (!IM.buf) return;
+    return impSetSum(k, +IM.buf);
+  }
+  if (e.key === 'Backspace' || e.key === 'Delete') {
+    e.preventDefault();
+    IM.buf = '';
+    if (cg.cells.some(i => IM.typed.has(i))) impSetSum(k, null);
+    return;
+  }
+  if (e.key === 'Enter') { e.preventDefault(); impPlay(); }
+});
+$('#impBtn').onclick = openImp;
+$('#impX').onclick = closeImp;
+$('#impGo').onclick = impPlay;
+$('#impAgain').onclick = () => { impStop(); Object.assign(IM, { G: null, cv: null, cages: [], sums: [], state: '' }); impView(); $('.impbox').focus({ preventScroll: true }); };
+$('#impFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) impFile(f); });
+impEl.addEventListener('pointerdown', e => { if (e.target === impEl) closeImp(); });
+// a picture pasted or dropped anywhere opens the importer
+const imageIn = list => [...(list || [])].find(f => f && /^image\//.test(f.type));
+document.addEventListener('paste', e => {
+  const f = imageIn(e.clipboardData && e.clipboardData.files);
+  if (!f) return;
+  e.preventDefault();
+  if (!impOpen()) openImp();
+  impFile(f);
+});
+const dragsImage = e => !!e.dataTransfer && [...(e.dataTransfer.items || [])].some(i => i.kind === 'file' && /^image\//.test(i.type));
+document.addEventListener('dragover', e => { if (!dragsImage(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; impEl.classList.toggle('over', impOpen()); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) impEl.classList.remove('over'); });
+document.addEventListener('drop', e => {
+  impEl.classList.remove('over');
+  const f = imageIn(e.dataTransfer && e.dataTransfer.files);
+  if (!f) return;
+  e.preventDefault();
+  if (!impOpen()) openImp();
+  impFile(f);
+});
+
 /* ---------- small UI pieces ---------- */
 let toastT = 0;
 function toast(t) { $('#toastText').textContent = t; $('#toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('show'), 2600); }
@@ -2016,8 +2802,8 @@ function ask(title, text, ok) {
 }
 function inviteLink() { return (MIRROR || (window.claude ? ARTIFACT : location.href.split('#')[0])) + '#' + curCode(); }
 function copy(text, ok) { try { navigator.clipboard.writeText(text).then(() => toast(ok), () => toast(text)); } catch (e) { toast(text); } }
-const copyCode = () => curCode() && copy(curCode(), `Đã chép mã ${curCode()}`);
-const copyLink = () => curCode() && copy(inviteLink(), (DR ? 'Đã chép liên kết mời vào phòng vẽ ' : 'Đã chép liên kết mời vào đề ') + curCode());
+const copyCode = () => curCode() && copy(curCode(), `Đã chép mã ${shownCode(curCode())}`);
+const copyLink = () => curCode() && copy(inviteLink(), (DR ? 'Đã chép liên kết mời vào phòng vẽ ' : 'Đã chép liên kết mời vào đề ') + shownCode(curCode()));
 const wide = () => innerWidth >= 1200, mid = () => innerWidth >= 760 && innerWidth < 1200;
 const B = document.body.classList;
 function updateAct() {
@@ -2035,11 +2821,12 @@ function openLive() {
 let palItems = [], palAt = 0;
 function commands(q) {
   const code = parseCode(q), list = [];
-  if (code) list.push({ t: `${isDraw(code) ? 'Vào phòng vẽ' : 'Mở đề'} ${code}`, run: () => openCode(code) });
+  if (code) list.push({ t: `${isDraw(code) ? 'Vào phòng vẽ' : 'Mở đề'} ${shownCode(code)}`, run: () => openCode(code) });
   if (DR) list.push({ t: 'Vẽ: đổi đề vẽ', run: nextIdea }, { t: 'Vẽ: hoàn tác nét', k: 'Ctrl+Z', run: undoDraw }, { t: 'Vẽ: tải tranh (PNG)', run: savePng });
   Object.keys(DRAWLV).forEach(l => list.push({ t: `Phòng vẽ mới: ${DRAWLV[l].name} (${DRAWLV[l].ds})`, run: () => loadDraw(randomCode(l)) }));
   ['d', 't', 'k', 'c', 'sd', 'st', 'sk', 'sc'].forEach(l => list.push({ t: `Đề mới: ${LV[l].classic ? 'Cổ điển' : 'Killer'} · ${LV[l].short || LV[l].name}`, run: () => loadCode(randomCode(l)) }));
   Object.keys(KS.CUSTOM).forEach(n => list.push({ t: `Mở đề riêng R-${n}`, run: () => loadCode('R-' + n) }));
+  list.push({ t: 'Nhập đề Killer từ ảnh chụp…', run: openImp });
   LIVES_OPTS.forEach(n => list.push({ t: `Số mạng mỗi người: ${n || 'không giới hạn'}${S && S.lv.n === n ? ' (đang dùng)' : ''}`, run: () => setLives(n) }));
   DEVIL_OPTS.forEach(n => list.push({ t: `Chế độ ác quỷ: ${n ? 'quay bàn mỗi ' + durText(n) : 'tắt'}${S && S.dv.n === n ? ' (đang dùng)' : ''}`, run: () => setDevil(n) }));
   list.push({ t: 'Sao chép liên kết mời', run: copyLink }, { t: 'Sao chép mã đề', run: copyCode }, { t: 'Mở bảng giải chung', run: openLive },
@@ -2151,6 +2938,7 @@ $('#palList').addEventListener('click', e => { const li = e.target.closest('[dat
 $('#pal').addEventListener('pointerdown', e => { if (e.target === $('#pal')) closePal(); });
 
 document.addEventListener('keydown', e => {
+  if (impOpen()) { if (e.key === 'Escape') { e.preventDefault(); closeImp(); } return; }
   if (!$('#dlg').hidden || !$('#pal').hidden) return;
   if ((e.ctrlKey || e.metaKey) && ['p', 'P', 'k', 'K'].includes(e.key) || e.key === 'F1') { e.preventDefault(); return openPal(); }
   const t = e.target;
@@ -2185,7 +2973,7 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('hashchange', () => { const c = parseCode(location.hash.slice(1)); if (c && c !== curCode()) openCode(c); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); saveDraw(); } else if (P && S && !generating && !DR) devilTick(); });
-addEventListener('resize', () => { updateAct(); fit(); });
+addEventListener('resize', () => { updateAct(); fit(); if (impOpen() && IM.G) { impDrawSrc(); impDrawPv(); } });
 setInterval(() => {
   if (document.visibilityState !== 'visible' || !P || !S || generating) return;
   if (!S.done && !teamOut()) devilTick();
