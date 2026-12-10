@@ -122,17 +122,20 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pm{position:absolute;left:-2px;top:0;transform:translateY(-100%);z-index:6;display:none;max-width:calc(var(--cell,40px)*2.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:2px 2px 2px 0;background:var(--pc);color:#fff;font:600 11px/16px var(--ui);pointer-events:none}
 .peer:hover .pm{display:block}
 .fb .pm{top:auto;bottom:0;transform:translateY(100%);border-radius:0 2px 2px 2px}
-/* text notes: a corner mark in the writer's colour, and a box under (or over) the chosen cell */
+/* text notes: a corner mark in the writer's colour, and a speech bubble over (or under) the chosen cell */
 .tx{position:absolute;top:0;right:0;z-index:3;display:none;width:0;height:0;border-style:solid;border-width:0 max(8px,calc(var(--cell,40px)*.22)) max(8px,calc(var(--cell,40px)*.22)) 0;border-color:transparent var(--txc,var(--combo)) transparent transparent;pointer-events:none}
 .hastx .tx{display:block}
-.txpop{position:absolute;z-index:9;width:min(270px,calc(100% - 8px));padding:6px 8px 8px 10px;background:var(--side);color:var(--sideink);border:1px solid var(--line);border-left:3px solid var(--txc,var(--focus));border-radius:4px;box-shadow:0 6px 20px rgb(0 0 0 / .35);font:13px/1.45 var(--ui);cursor:auto;user-select:text;-webkit-user-select:text}
+.txpop{position:absolute;z-index:9;width:min(270px,calc(100% - 8px));padding:6px 10px 10px 12px;background:var(--side);color:var(--sideink);border:2px solid var(--txc,var(--focus));border-radius:16px;filter:drop-shadow(0 4px 10px rgb(0 0 0 / .3));font:13px/1.45 var(--ui);cursor:auto;user-select:text;-webkit-user-select:text}
+.txpop::after{content:'';position:absolute;left:var(--tail,50%);width:14px;height:14px;background:var(--side);border:0 solid var(--txc,var(--focus));transform:translateX(-50%) rotate(45deg)}
+.txpop.up::after{bottom:-9px;border-width:0 2px 2px 0}
+.txpop.down::after{top:-9px;border-width:2px 0 0 2px}
 .txpop[hidden],.txpop .txe,.txpop.edit .txv{display:none}
 .txpop.edit .txe{display:block}
 .txh{display:flex;align-items:center;gap:6px;min-height:24px;color:var(--muted);font-size:12px}
 .txh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txc,var(--ink))}
 .txh .bx{margin-left:auto;flex:none;width:24px;height:24px;border:0;border-radius:2px;background:none;color:var(--muted);font-size:16px;line-height:1}
 .txh .bx:hover{background:var(--hover);color:var(--ink)}
-.txt{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:14px}
+.txt{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:15px}
 .txb{display:flex;align-items:center;justify-content:flex-end;gap:6px}
 .txn{margin-right:auto;color:var(--muted);font-size:11px}
 #txIn{display:block;height:auto;min-height:56px;margin:4px 0 8px;padding:4px 6px;resize:none;line-height:1.4}
@@ -1291,11 +1294,16 @@ function renderTx() {
     box.style.setProperty('--txc', COLORS[e.c]);
     $('#txWho').textContent = e.n; $('#txAt').textContent = '· ' + cellName(i); $('#txText').textContent = e.t;
   }
-  // under the cell as the board shows it now, or over it near the bottom; kept inside the board
-  const s = slotOf(i, Math.max(0, shownRot)), r = (s / 9) | 0, c = s % 9, bw = boardEl.clientWidth, cw = bw / 9, w = box.offsetWidth;
-  box.style.left = Math.max(2, Math.min(bw - w - 2, (c + 0.5) * cw - w / 2)) + 'px';
-  box.style.top = r < 6 ? (r + 1) * cw + 4 + 'px' : '';
-  box.style.bottom = r < 6 ? '' : (9 - r) * cw + 4 + 'px';
+  // a bubble over the cell as the board shows it now, its tail on the cell; under it when the rows above are too
+  // few to hold it. The bubble stays inside the board, the tail follows the cell
+  const s = slotOf(i, Math.max(0, shownRot)), r = (s / 9) | 0, c = s % 9, bw = boardEl.clientWidth, cw = bw / 9;
+  const w = box.offsetWidth, h = box.offsetHeight, gap = 14, cx = (c + 0.5) * cw, left = Math.max(2, Math.min(bw - w - 2, cx - w / 2));
+  const up = r * cw >= h + gap || (9 - r - 1) * cw < h + gap && r >= 5;
+  box.classList.toggle('up', up); box.classList.toggle('down', !up);
+  box.style.left = left + 'px';
+  box.style.top = up ? '' : (r + 1) * cw + gap + 'px';
+  box.style.bottom = up ? (9 - r) * cw + gap + 'px' : '';
+  box.style.setProperty('--tail', Math.max(18, Math.min(w - 22, cx - left - 2)) + 'px');
 }
 // notes from a mate's state; the ones that change are told in the log, except from someone who just came in
 function mergeTx(p, quiet) {
