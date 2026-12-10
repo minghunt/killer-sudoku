@@ -122,6 +122,21 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pm{position:absolute;left:-2px;top:0;transform:translateY(-100%);z-index:6;display:none;max-width:calc(var(--cell,40px)*2.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px;border-radius:2px 2px 2px 0;background:var(--pc);color:#fff;font:600 11px/16px var(--ui);pointer-events:none}
 .peer:hover .pm{display:block}
 .fb .pm{top:auto;bottom:0;transform:translateY(100%);border-radius:0 2px 2px 2px}
+/* text notes: a corner mark in the writer's colour, and a box under (or over) the chosen cell */
+.tx{position:absolute;top:0;right:0;z-index:3;display:none;width:0;height:0;border-style:solid;border-width:0 max(8px,calc(var(--cell,40px)*.22)) max(8px,calc(var(--cell,40px)*.22)) 0;border-color:transparent var(--txc,var(--combo)) transparent transparent;pointer-events:none}
+.hastx .tx{display:block}
+.txpop{position:absolute;z-index:9;width:min(270px,calc(100% - 8px));padding:6px 8px 8px 10px;background:var(--side);color:var(--sideink);border:1px solid var(--line);border-left:3px solid var(--txc,var(--focus));border-radius:4px;box-shadow:0 6px 20px rgb(0 0 0 / .35);font:13px/1.45 var(--ui);cursor:auto;user-select:text;-webkit-user-select:text}
+.txpop[hidden],.txpop .txe,.txpop.edit .txv{display:none}
+.txpop.edit .txe{display:block}
+.txh{display:flex;align-items:center;gap:6px;min-height:24px;color:var(--muted);font-size:12px}
+.txh b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--txc,var(--ink))}
+.txh .bx{margin-left:auto;flex:none;width:24px;height:24px;border:0;border-radius:2px;background:none;color:var(--muted);font-size:16px;line-height:1}
+.txh .bx:hover{background:var(--hover);color:var(--ink)}
+.txt{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font-size:14px}
+.txb{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.txn{margin-right:auto;color:var(--muted);font-size:11px}
+#txIn{display:block;height:auto;min-height:56px;margin:4px 0 8px;padding:4px 6px;resize:none;line-height:1.4}
+.board.turn .txpop{animation:unturn .8s ease-in-out}
 #cages{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .g1{fill:none;stroke:var(--grid);stroke-width:1}
 .g3{fill:none;stroke:var(--box);stroke-width:2}
@@ -149,7 +164,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .btn:disabled{opacity:.5;cursor:default;background:var(--btn)}
 .btn.sec2:hover{background:var(--btn2h)}
 .ctrls{margin-top:12px}
-.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .tool{position:relative;height:30px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:2px;background:var(--btn2);white-space:nowrap}
 .tool:hover{background:var(--btn2h)}
 .tool[aria-pressed=true]{background:var(--btn);color:#fff}
@@ -330,6 +345,8 @@ body:not(.view-live) .live,body.view-live .side{display:none}
 body.hide-side .app{grid-template-columns:48px 0 minmax(0,1fr)}
 body.hide-side .side,body.hide-side .live{display:none}
 }
+/* five tools on a narrow screen: the icon over the word */
+@media (max-width:520px){.tools{gap:4px}.tool{flex-direction:column;gap:2px;height:auto;min-height:44px;padding:4px 0;font-size:12px}.tool .bdg{position:absolute;top:3px;right:3px}}
 @media (max-width:759px){
 html,body{height:auto}
 body{overflow:auto}
@@ -396,6 +413,10 @@ body{overflow:auto}
         <div class="board" id="board" tabindex="0" aria-label="Bàn Killer Sudoku 9 × 9. Phím mũi tên để di chuyển, phím 1 đến 9 để điền.">
           <div class="cells" id="cells"></div>
           <svg id="cages" aria-hidden="true"></svg>
+          <div class="txpop" id="txPop" role="dialog" aria-labelledby="txWho" hidden>
+            <div class="txv"><div class="txh"><b id="txWho"></b><span id="txAt"></span><button type="button" class="bx" id="txX" title="Đóng (Esc)" aria-label="Đóng">×</button></div><p class="txt" id="txText"></p><div class="txb"><button type="button" class="btn sec2" id="txDel">Xoá</button><button type="button" class="btn" id="txEd">Sửa</button></div></div>
+            <div class="txe"><div class="txh"><b id="txHead"></b></div><textarea class="inp" id="txIn" rows="2" maxlength="80" placeholder="Viết chú thích cho ô này (cả nhóm cùng thấy)…" aria-label="Chú thích cho ô"></textarea><div class="txb"><span class="txn" id="txN"></span><button type="button" class="btn sec2" id="txNo">Huỷ</button><button type="button" class="btn" id="txOk">Lưu</button></div></div>
+          </div>
           <div class="veil" id="veil"></div>
         </div>
       </div>
@@ -405,6 +426,7 @@ body{overflow:auto}
           <button type="button" class="tool" id="undoBtn" title="Hoàn tác (Ctrl+Z)"><svg class="i" viewBox="0 0 16 16"><path d="M6 10 2.5 6.5 6 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8H8"/></svg>Hoàn tác</button>
           <button type="button" class="tool" id="eraseBtn" title="Xoá (Delete)"><svg class="i" viewBox="0 0 16 16"><path d="m5 14-3-3a1 1 0 0 1 0-1.4L8.6 3a1 1 0 0 1 1.4 0l3.6 3.6a1 1 0 0 1 0 1.4L8 14"/><path d="M14.5 14H5"/></svg>Xoá</button>
           <button type="button" class="tool" id="noteBtn" aria-pressed="false" title="Ghi chú (N)"><svg class="i" viewBox="0 0 16 16"><path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5 13l-3 1 1-3z"/></svg>Ghi chú</button>
+          <button type="button" class="tool" id="txBtn" title="Chú thích bằng chữ cho ô đang chọn, cả nhóm cùng thấy (T)"><svg class="i" viewBox="0 0 16 16"><path d="M2.5 3.5h11v7.5h-6l-3.5 3v-3h-1.5z"/><path d="M5 6h6M5 8.5h4"/></svg>Chú thích</button>
           <button type="button" class="tool" id="hintBtn" title="Gợi ý một ô"><svg class="i" viewBox="0 0 16 16"><path d="M10 10.5c.1-.7.5-1.2 1-1.7A4 4 0 1 0 5 8.8c.5.5.9 1 1 1.7"/><path d="M6 12.5h4M6.8 14.5h2.4"/></svg>Gợi ý<span class="bdg" id="hintLeft">3</span></button>
         </div>
         <div class="pad" id="pad"></div>
@@ -483,7 +505,7 @@ const levelOf = code => code.split('-')[0].toLowerCase();
 const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // bumped when what players share changes; a mate with a lower number (or none) runs an older copy of the page
-const BUILD = 9;
+const BUILD = 10;
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
 const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
@@ -513,6 +535,9 @@ try { uid = sessionStorage.getItem('ks-uid') || ''; } catch (e) {}
 if (!/^[a-z0-9]{6,16}$/.test(uid)) { uid = (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).slice(0, 12); try { sessionStorage.setItem('ks-uid', uid); } catch (e) {} }
 
 let P = null, S = null, hotGame = null, generating = '', loadTok = 0, noteMode = false, actSeq = 0;
+// text notes: the cell being written (-1: none), and the cell whose note box the player closed
+let txEdit = -1, txShut = -1;
+const TXMAX = 80;
 let cageOf = new Int16Array(81), heads = new Map(), segs = [], cagePaths = [], shownRot = -1;
 const cageCells = i => (cageOf[i] >= 0 ? P.cages[cageOf[i]].cells : []);
 // where cell i is drawn once the board has turned r quarter turns clockwise (devil mode)
@@ -529,7 +554,7 @@ const boardEl = $('#board'), svg = $('#cages'), veil = $('#veil'), slots = [], c
 for (let i = 0; i < 81; i++) {
   const d = document.createElement('div');
   d.className = 'cell'; d.dataset.i = i;
-  d.innerHTML = '<span class="sum"></span><div class="in"></div><em class="pm"></em>';
+  d.innerHTML = '<span class="sum"></span><div class="in"></div><i class="tx"></i><em class="pm"></em>';
   $('#cells').appendChild(d); slots.push(d); cells.push(d);
 }
 $('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button type="button" data-d="${d}" aria-label="Số ${d}"><b>${d}</b><small></small></button>`).join('');
@@ -599,7 +624,7 @@ function genAsync(level, num) {
 
 /* ---------- state, saving ---------- */
 function freshState() {
-  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0 };
+  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), txc: 0 };
 }
 function cleanSc(o) {
   const out = {};
@@ -637,10 +662,11 @@ function restore(g) {
   st.rotAt = Math.min(st.t, clampInt(g.rotAt, 0, st.t));
   st.done = st.val.every((v, i) => v === P.solution[i]);
   if (st.done) st.rot = 0;
+  if (Array.isArray(g.tx) && g.tx.length === 81) g.tx.forEach((e, i) => { const n = cleanTx(e); if (n) { st.tx[i] = n; st.txc = Math.max(st.txc, n.v); } });
   return st;
 }
 function snap() {
-  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, dv: S.dv, rot: S.rot, rotAt: S.rotAt, at: Date.now() } : null;
+  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
 }
 function save() {
   const g = snap(); if (!g) return;
@@ -669,6 +695,7 @@ async function loadCode(code) {
   boardEl.setAttribute('aria-label', `Bàn ${P.classic ? 'Sudoku cổ điển' : 'Killer Sudoku'} 9 × 9. Phím mũi tên để di chuyển, phím 1 đến 9 để điền.`);
   const saves = store.get('ks-saves-v1') || {};
   S = restore(hotGame && hotGame.code === P.code ? hotGame : saves[P.code]) || freshState();
+  txEdit = -1; txShut = -1;
   hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map();
   setHash(P.code); save();
   log(`Mở đề ${shownCode(P.code)} (${LV[P.level].name})`);
@@ -723,7 +750,7 @@ function drawSvg() {
 // put every cell where the current turn of the board shows it; animate = play the quarter turn
 function placeCells(animate) {
   const r = S ? S.rot : 0;
-  for (let i = 0; i < 81; i++) { const d = slots[slotOf(i, r)]; d.dataset.i = i; d._h = null; cells[i] = d; }
+  for (let i = 0; i < 81; i++) { const d = slots[slotOf(i, r)]; d.dataset.i = i; d._h = null; d._tx = null; cells[i] = d; }
   // a cage's sum sits in its top-left cell as the board is shown now
   heads = new Map();
   for (const cg of P.cages) { let h = cg.cells[0]; for (const i of cg.cells) if (slotOf(i, r) < slotOf(h, r)) h = i; heads.set(h, cg.sum); }
@@ -781,12 +808,16 @@ function render() {
     if (clash.has(i)) k += ' clash';
     if (heads.has(i)) k += ' head';
     if (pm) k += ' peer' + (slotOf(i, shownRot) < 9 ? ' fb' : '');
+    const tx = S.tx[i] && S.tx[i].t ? S.tx[i] : null;
+    if (tx) k += ' hastx';
     if (c.className !== k) c.className = k;
+    const tk = tx ? tx.c + ':' + tx.n + ': ' + tx.t : '';
+    if (c._tx !== tk) { c._tx = tk; c.style.setProperty('--txc', tx ? COLORS[tx.c] : ''); c.title = tx ? `${tx.n}: ${tx.t}` : ''; }
     if (pm) { c.style.setProperty('--pc', COLORS[colorOf(pm)]); c.lastChild.textContent = nameOf(pm); }
     const h = cellHTML(i);
     if (c._h !== h) { c._h = h; c.children[1].innerHTML = h; }
   }
-  markCage();
+  markCage(); renderTx();
   const cnt = Array(10).fill(0);
   for (let i = 0; i < 81; i++) if (S.val[i] && S.val[i] === P.solution[i]) cnt[S.val[i]]++;
   padBtns.forEach((b, k) => { const left = 9 - cnt[k + 1]; b.lastChild.textContent = left ? String(left) : ''; b.classList.toggle('full', !left); });
@@ -1074,7 +1105,12 @@ function clearNotes(i, d, keep) {
   for (const j of KS.PEERS[i].concat(cageCells(i))) if (j !== i && (S.notes[j] & b)) { if (keep) keep.push([j, S.notes[j]]); S.notes[j] &= ~b; }
 }
 // a restart starts a new round: clean board, scores and chat history stay, the ranking starts again
-function newRound() { Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), rot: 0, rotAt: 0 }); }
+function newRound() {
+  Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), rot: 0, rotAt: 0 });
+  // text notes go too, as newer empty ones, so the wipe reaches everyone and an older copy cannot bring them back
+  if (S.tx.some(e => e && e.t)) { S.txc++; S.tx = S.tx.map(e => (e && e.t ? { t: '', v: S.txc, n: me.n, c: me.c } : e)); }
+  txEdit = -1; txShut = -1;
+}
 function checkWin() {
   const full = S.val.every((v, i) => v === P.solution[i]);
   if (full && !S.done) {
@@ -1205,8 +1241,79 @@ function hint() {
   S.hints++; bump(i, P.solution[i]); S.notes[i] = 0; clearNotes(i, P.solution[i]); S.sel = i; act(i, P.solution[i]);
   after();
 }
-function select(i) { if (!S || S.paused) return; S.sel = i; render(); publish(); }
+function select(i) { if (!S || S.paused) return; S.sel = i; txShut = -1; render(); publish(); }
 function toggleNote() { noteMode = !noteMode; render(); }
+
+/* ---------- text notes ----------
+   One note per cell, shared with everyone on the puzzle like the board: the newest version wins (on a tie, the
+   larger text, then the larger name), and a deleted note stays as an empty one so an older copy cannot return. */
+const cleanTx = e => {
+  if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] < 1 || e[0] > 1e9) return null;
+  return { v: e[0], t: clean(e[1], TXMAX), n: clean(e[2], 24) || 'Ẩn danh', c: colorOf({ c: e[3] }) };
+};
+const txOn = () => P && S && !DR && !generating && !S.paused && !(S.done && !S.look);
+function setTx(i, t) {
+  S.txc++;
+  S.tx[i] = { t, v: S.txc, n: me.n, c: me.c };
+  save(); publish(); render();
+}
+// open the writing box for cell i (the chosen cell by default)
+function startTx(i = S ? S.sel : -1) {
+  if (!txOn() || i < 0) return;
+  if (txEdit >= 0 && txEdit !== i) commitTx(true);
+  if (S.sel !== i) { S.sel = i; publish(); }
+  txEdit = i; txShut = -1;
+  const inp = $('#txIn');
+  inp.value = (S.tx[i] && S.tx[i].t) || '';
+  render();
+  inp.focus({ preventScroll: true });
+  inp.setSelectionRange(inp.value.length, inp.value.length);
+  $('#txPop').scrollIntoView({ block: 'nearest' });
+}
+// close the writing box, keeping what was written or not
+function commitTx(keep) {
+  if (txEdit < 0) return;
+  const i = txEdit, t = clean($('#txIn').value, TXMAX), old = (S.tx[i] && S.tx[i].t) || '';
+  txEdit = -1;
+  if (keep && t !== old) setTx(i, t);
+  else render();
+}
+function renderTx() {
+  const box = $('#txPop'), i = txEdit >= 0 ? txEdit : S ? S.sel : -1, e = i >= 0 && S ? S.tx[i] : null;
+  if (!txOn() || i < 0 || (txEdit < 0 && (!e || !e.t || txShut === i))) { box.hidden = true; return; }
+  box.hidden = false;
+  box.classList.toggle('edit', txEdit >= 0);
+  if (txEdit >= 0) {
+    box.style.setProperty('--txc', COLORS[me.c]);
+    $('#txHead').textContent = `Chú thích ô ${cellName(i)}`;
+    $('#txN').textContent = `${$('#txIn').value.length}/${TXMAX}`;
+  } else {
+    box.style.setProperty('--txc', COLORS[e.c]);
+    $('#txWho').textContent = e.n; $('#txAt').textContent = '· ' + cellName(i); $('#txText').textContent = e.t;
+  }
+  // under the cell as the board shows it now, or over it near the bottom; kept inside the board
+  const s = slotOf(i, Math.max(0, shownRot)), r = (s / 9) | 0, c = s % 9, bw = boardEl.clientWidth, cw = bw / 9, w = box.offsetWidth;
+  box.style.left = Math.max(2, Math.min(bw - w - 2, (c + 0.5) * cw - w / 2)) + 'px';
+  box.style.top = r < 6 ? (r + 1) * cw + 4 + 'px' : '';
+  box.style.bottom = r < 6 ? '' : (9 - r) * cw + 4 + 'px';
+}
+// notes from a mate's state; the ones that change are told in the log, except from someone who just came in
+function mergeTx(p, quiet) {
+  if (!Array.isArray(p.x)) return false;
+  let ch = false, last = '';
+  for (const q of p.x.slice(0, 81)) {
+    if (!Array.isArray(q) || !Number.isInteger(q[0]) || q[0] < 0 || q[0] > 80) continue;
+    const i = q[0], e = cleanTx(q.slice(1)), o = S.tx[i];
+    if (!e || (o && (e.v < o.v || (e.v === o.v && (e.t < o.t || (e.t === o.t && e.n <= o.n)))))) continue;
+    S.tx[i] = e; S.txc = Math.max(S.txc, e.v); ch = true;
+    if (!quiet && e.t !== ((o && o.t) || '')) {
+      last = e.t ? `${e.n} chú thích ${cellName(i)}: ${e.t}` : `${e.n} xoá chú thích ở ${cellName(i)}`;
+      log(last, COLORS[e.c]);
+    }
+  }
+  if (last && !inView($('#log'))) toast(last);
+  return ch;
+}
 function togglePause() { if (!S || S.done || generating) return; S.paused = !S.paused; render(); }
 async function restart() {
   if (!P || !S || generating) return;
@@ -1287,6 +1394,7 @@ function syncPeers() {
       S.sc[p.u] = e;
     }
     takeChat(id, p, nm, col, msgs);
+    ch = mergeTx(p, !inRoom.has(id)) || ch;
     ch = merge(p) || ch;
   }
   for (const [id, nm] of inRoom) if (!now.has(id)) log(`${nm} đã rời đề này`);
@@ -1298,9 +1406,16 @@ function syncPeers() {
 }
 function presenceObj() {
   if (DR) return drawPresence();
-  const p = { bv: BUILD, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
-  // the Claude room caps each person's state at 4 KiB: drop the oldest chat lines first
-  while (p.m && new TextEncoder().encode(JSON.stringify(p)).length > 3800) p.m = p.m.length > 1 ? p.m.slice(1) : null;
+  const x = [];
+  S.tx.forEach((e, i) => { if (e) x.push([i, e.v, e.t, e.n, e.c]); });
+  x.sort((a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[1] - b[1]);
+  const p = { bv: BUILD, x: x.length ? x : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
+  // the Claude room caps each person's state at 4 KiB: drop deleted notes first, then the oldest chat lines, then
+  // the oldest notes (mates who already have those keep them)
+  const big = () => new TextEncoder().encode(JSON.stringify(p)).length > 3800;
+  while (p.x && !p.x[0][2] && big()) p.x = p.x.length > 1 ? p.x.slice(1) : null;
+  while (p.m && big()) p.m = p.m.length > 1 ? p.m.slice(1) : null;
+  while (p.x && big()) p.x = p.x.length > 1 ? p.x.slice(1) : null;
   return p;
 }
 function publish(force) {
@@ -2830,9 +2945,9 @@ function commands(q) {
   LIVES_OPTS.forEach(n => list.push({ t: `Số mạng mỗi người: ${n || 'không giới hạn'}${S && S.lv.n === n ? ' (đang dùng)' : ''}`, run: () => setLives(n) }));
   DEVIL_OPTS.forEach(n => list.push({ t: `Chế độ ác quỷ: ${n ? 'quay bàn mỗi ' + durText(n) : 'tắt'}${S && S.dv.n === n ? ' (đang dùng)' : ''}`, run: () => setDevil(n) }));
   list.push({ t: 'Sao chép liên kết mời', run: copyLink }, { t: 'Sao chép mã đề', run: copyCode }, { t: 'Mở bảng giải chung', run: openLive },
-    { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
+    { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Chú thích bằng chữ cho ô đang chọn', k: 'T', run: () => startTx() }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
     { t: S && S.paused ? 'Tiếp tục' : 'Tạm dừng', run: togglePause }, { t: 'Làm lại đề này', run: restart });
-  if (DR) for (let k = list.length - 1; k >= 0; k--) if (/^(Số mạng|Chế độ ác quỷ|Ghi chú|Hoàn tác$|Gợi ý|Tạm dừng|Tiếp tục|Làm lại)/.test(list[k].t)) list.splice(k, 1);
+  if (DR) for (let k = list.length - 1; k >= 0; k--) if (/^(Số mạng|Chế độ ác quỷ|Ghi chú|Chú thích|Hoàn tác$|Gợi ý|Tạm dừng|Tiếp tục|Làm lại)/.test(list[k].t)) list.splice(k, 1);
   if (code) return list.slice(0, 1);
   const w = norm(q).trim();
   return w ? list.filter(x => norm(x.t).includes(w)) : list;
@@ -2851,6 +2966,21 @@ function runPal(k) { const x = palItems[k]; closePal(); if (x) x.run(); }
 boardEl.addEventListener('pointerdown', e => { const c = e.target.closest('.cell'); if (c) { select(+c.dataset.i); boardEl.focus({ preventScroll: true }); } });
 $('#pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) enter(+b.dataset.d, noteMode); });
 $('#undoBtn').onclick = undo; $('#eraseBtn').onclick = erase; $('#hintBtn').onclick = hint; $('#noteBtn').onclick = toggleNote;
+$('#txBtn').onclick = () => startTx();
+// the note box: its buttons keep the focus where it is (so the writing box does not close under them)
+$('#txPop').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('#txX').onclick = () => { txShut = S.sel; renderTx(); boardEl.focus({ preventScroll: true }); };
+$('#txEd').onclick = () => startTx(S.sel);
+$('#txDel').onclick = () => { setTx(S.sel, ''); boardEl.focus({ preventScroll: true }); };
+$('#txOk').onclick = () => { commitTx(true); boardEl.focus({ preventScroll: true }); };
+$('#txNo').onclick = () => { commitTx(false); boardEl.focus({ preventScroll: true }); };
+$('#txIn').addEventListener('input', () => { $('#txN').textContent = `${$('#txIn').value.length}/${TXMAX}`; });
+$('#txIn').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); commitTx(true); boardEl.focus({ preventScroll: true }); }
+  else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commitTx(false); boardEl.focus({ preventScroll: true }); }
+});
+// leaving the box any other way (a tap on the board, another control) keeps what was written
+$('#txIn').addEventListener('focusout', e => { if (!$('#txPop').contains(e.relatedTarget)) commitTx(true); });
 $('#stNote').onclick = toggleNote; $('#stTime').onclick = togglePause; $('#stCode').onclick = copyCode; $('#stRemote').onclick = openLive;
 $('#newBtn').onclick = () => (DR ? loadDraw(randomCode(DR.l)) : loadCode(randomCode(P ? P.level : 'c')));
 $('#draws').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) loadDraw(randomCode(b.dataset.l)); });
@@ -2970,6 +3100,8 @@ document.addEventListener('keydown', e => {
   }
   if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); return erase(); }
   if (e.key === 'n' || e.key === 'N') toggleNote();
+  if (e.key === 't' || e.key === 'T') { e.preventDefault(); return startTx(); }
+  if (e.key === 'Escape' && !$('#txPop').hidden) { txShut = S.sel; renderTx(); }
 });
 addEventListener('hashchange', () => { const c = parseCode(location.hash.slice(1)); if (c && c !== curCode()) openCode(c); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); saveDraw(); } else if (P && S && !generating && !DR) devilTick(); });
@@ -2981,7 +3113,7 @@ setInterval(() => {
   S.t++; $('#time').textContent = fmt(S.t);
   if (S.t % 10 === 0) save();
 }, 1000);
-const roBoard = new ResizeObserver(() => drawSvg());
+const roBoard = new ResizeObserver(() => { drawSvg(); if (S && !DR) renderTx(); });
 roBoard.observe(boardEl);
 const roStage = new ResizeObserver(() => fit());
 roStage.observe($('#stage'));
