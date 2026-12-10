@@ -25,7 +25,7 @@
 --input:light-dark(#ffffff,#3c3c3c);--inputline:light-dark(#cecece,#4a4a4a);
 --btn:light-dark(#007acc,#0e639c);--btnh:light-dark(#0062a3,#1177bb);--btn2:light-dark(#e5e5e5,#3a3d41);--btn2h:light-dark(#d4d4d4,#45494e);
 --blue:#007acc;--focus:light-dark(#0090f1,#007fd4);--ok:light-dark(#388a34,#89d185);
---num:light-dark(#098658,#b5cea8);--entry:light-dark(#0451a5,#9cdcfe);--err:light-dark(#e51400,#f14c4c);--combo:light-dark(#c75000,#ffb454);
+--num:light-dark(#098658,#b5cea8);--entry:light-dark(#0451a5,#9cdcfe);--err:light-dark(#e51400,#f14c4c);--combo:light-dark(#c75000,#ffb454);--kt:light-dark(#8a3ffc,#c5a3ff);
 --sel:light-dark(#add6ff,#264f78);--hl:light-dark(#f3f7fc,#262a30);--same:light-dark(#d6e6f8,#3a3d41);--clash:light-dark(#fde4e4,#4b2326);
 --grid:light-dark(#e0e0e0,#34373a);--box:light-dark(#7a7a7a,#6e6e6e);--cage:light-dark(#9aa3ad,#76818a);--note:light-dark(#767676,#8f8f8f);
 --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Ubuntu,"Droid Sans",sans-serif;
@@ -226,12 +226,16 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @keyframes cbpulse{from{transform:scale(1.7)}}
 .pop{position:absolute;z-index:7;transform:translate(-50%,-50%);pointer-events:none;font:700 max(13px,calc(var(--cell,40px)*.3))/1 var(--mono);color:var(--ok);text-shadow:0 1px 3px rgb(0 0 0 / .35);white-space:nowrap;animation:floatup 1.1s ease-out forwards}
 .pop.cb{color:var(--combo);font-size:max(15px,calc(var(--cell,40px)*.38))}
+.pop.kt{color:var(--kt);font-size:max(15px,calc(var(--cell,40px)*.38))}
+.combo.kt{color:var(--ink);background:color-mix(in srgb,var(--kt) 16%,var(--btn2))}
+.combo.kt b{color:var(--kt)}
+.combo.end b{color:var(--muted)}
 .pop.bad{color:var(--err)}
 @keyframes floatup{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
 .cbx{display:inline-block;margin-left:5px;padding:0 4px;border-radius:3px;background:var(--combo);color:#fff;font:700 11px/16px var(--mono);vertical-align:1px}
-.cbs{color:var(--combo)}
+.cbs{color:var(--combo)}.kts{color:var(--kt)}
 .rkr .pts small{display:block;font:600 10px/12px var(--mono)}
-.rt .cb{color:var(--combo)}.rt small{color:var(--muted);font-size:11px}
+.rt .cb{color:var(--combo)}.rt .kt{color:var(--kt)}.rt small{color:var(--muted);font-size:11px}
 .field{display:flex;gap:6px;align-items:center;padding:2px 12px 2px 22px}
 .inp{flex:1;width:100%;height:26px;padding:0 6px;border:1px solid var(--inputline);border-radius:2px;background:var(--input);color:var(--ink);font:13px var(--ui)}
 .inp:focus{outline:1px solid var(--focus);outline-offset:-1px;border-color:var(--focus)}
@@ -398,12 +402,13 @@ body{overflow:auto}
       <li>Killer: mỗi lồng nét đứt không lặp số và có tổng bằng số ở góc.</li>
       <li>Cổ điển: không có lồng, chỉ có các số cho sẵn (in đậm).</li>
       <li>Chế độ ác quỷ: bàn tự quay 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian, bàn của cả nhóm quay cùng lúc (kể cả khi tạm dừng); 3 giây trước khi quay, viền bàn nháy đỏ.</li>
-      <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì ô thứ k được thưởng thêm k−1 điểm (tối đa +4). Điền sai là mất combo.</li>
+      <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì ô thứ k được thưởng thêm k−1 điểm (tối đa +4). Điền sai là mất combo. Chặng cuối (bàn còn 20 ô chưa đúng trở xuống) không tính combo nữa.</li>
+      <li>Kiến tạo: cả nhóm cứ 15 giây chưa có số đúng mới thì ô đúng tiếp theo được thêm +1 (tối đa +20), ai tìm ra thì người đó được. Thời gian chỉ tính lúc bạn đang mở bàn cờ và không tạm dừng.</li>
       <li>Viền màu trên ô là chỗ người giải chung đang đứng; rê chuột (hoặc chạm) vào ô đó để xem tên.</li>
       <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
       <li>Vẽ chung: chọn Vẽ đôi (khung chia đôi, mỗi người một nửa với một kiểu bút khác nhau) hoặc Vẽ và tô (một người vẽ nét, một người tô màu), rồi gửi mã cho bạn. Người vào trước vẽ nửa trái hoặc vẽ nét, người sau vẽ nửa phải hoặc tô màu, ai vào thêm thì xem.</li>
       <li>Số sai bị gạch đỏ. Mỗi người có số mạng theo "Cài đặt ván" (mặc định 3): sai một lần mất một mạng, hết mạng thì chỉ xem và chat.</li>
-      <li><kbd>1</kbd>–<kbd>9</kbd> điền, <kbd>Shift</kbd>+số ghi chú, <kbd>N</kbd> bật ghi chú, <kbd>Del</kbd> xoá, <kbd>Ctrl</kbd>+<kbd>Z</kbd> hoàn tác, <kbd>Ctrl</kbd>+<kbd>P</kbd> bảng lệnh.</li>
+      <li><kbd>1</kbd>–<kbd>9</kbd> điền, <kbd>Shift</kbd>+số ghi chú, <kbd>N</kbd> bật ghi chú, <kbd>T</kbd> chú thích bằng chữ, <kbd>Del</kbd> xoá, <kbd>Ctrl</kbd>+<kbd>Z</kbd> hoàn tác, <kbd>Ctrl</kbd>+<kbd>P</kbd> bảng lệnh.</li>
     </ul></details>
   </aside>
 
@@ -508,7 +513,7 @@ const levelOf = code => code.split('-')[0].toLowerCase();
 const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // bumped when what players share changes; a mate with a lower number (or none) runs an older copy of the page
-const BUILD = 10;
+const BUILD = 11;
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
 const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
@@ -597,6 +602,16 @@ const clampInt = (x, lo, hi) => (Number.isInteger(x) ? Math.min(hi, Math.max(lo,
 const myCombo = () => (S && S.cb.n && Date.now() - S.cb.at < COMBO_MS ? S.cb.n : 0);
 const noCombo = () => ({ n: 0, at: 0, best: 0, bonus: 0 });
 const milestone = n => n === 3 || n === 5 || (n >= 10 && n % 5 === 0);
+// no combo in the last stretch: once at most this many cells are still not right, filling fast is no feat
+const COMBO_END = 20;
+const cellsLeft = () => 81 - filled();
+/* kiến tạo: every 15 s of play with no new correct digit on the board (from anyone) adds 1 to what the next correct
+   digit earns, at most 20. The time is each player's own playing time (tab open, not paused), so coming back to an
+   old tab earns nothing; a hint or a mate's correct digit starts it again. */
+const KT_STEP = 15, KT_MAX = 20;
+const noKt = () => ({ at: 0, bonus: 0, best: 0 });
+const stall = () => (S ? Math.max(0, S.t - S.kt.at) : 0);
+const ktNow = () => Math.min(KT_MAX, Math.floor(stall() / KT_STEP));
 let cbT = 0, liveCombo = new Map();
 /* devil mode: the board turns 90° clockwise every n seconds of play (0 = off); shared like lives, but each player's
    board turns on their own game clock */
@@ -627,14 +642,14 @@ function genAsync(level, num) {
 
 /* ---------- state, saving ---------- */
 function freshState() {
-  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), txc: 0 };
+  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), txc: 0, kt: noKt() };
 }
 function cleanSc(o) {
   const out = {};
   if (!o || typeof o !== 'object' || Array.isArray(o)) return out;
   for (const [u, e] of Object.entries(o).slice(0, 40)) {
     if (!/^[a-z0-9]{6,16}$/.test(u) || !Array.isArray(e)) continue;
-    out[u] = [clean(e[0], 24) || 'Ẩn danh', colorOf({ c: e[1] }), Math.min(81, Math.max(0, e[2] | 0)), Math.min(9999, Math.max(0, e[3] | 0)), +e[4] || 0, clampInt(e[5], 0, 400), clampInt(e[6], 0, 81)];
+    out[u] = [clean(e[0], 24) || 'Ẩn danh', colorOf({ c: e[1] }), Math.min(81, Math.max(0, e[2] | 0)), Math.min(9999, Math.max(0, e[3] | 0)), +e[4] || 0, clampInt(e[5], 0, 400), clampInt(e[6], 0, 81), clampInt(e[7], 0, 2000), clampInt(e[8], 0, KT_MAX)];
   }
   return out;
 }
@@ -656,6 +671,9 @@ function restore(g) {
   st.sc = cleanSc(g.sc);
   const cb = g.cb || {};
   st.cb = { n: clampInt(cb.n, 0, 81), at: Number.isFinite(cb.at) ? cb.at : 0, best: clampInt(cb.best, 0, 81), bonus: clampInt(cb.bonus, 0, 400) };
+  const kt = g.kt || {};
+  // games saved before kiến tạo start their wait now
+  st.kt = { at: Number.isInteger(kt.at) ? Math.min(st.t, Math.max(0, kt.at)) : st.t, bonus: clampInt(kt.bonus, 0, 2000), best: clampInt(kt.best, 0, KT_MAX) };
   const L = g.lv;
   st.lv = L && LIVES_OPTS.includes(L.n) && Number.isInteger(L.v) && L.v >= 0 && Number.isFinite(L.t) ? { n: L.n, v: L.v, t: L.t } : { n: prefLives(), v: 0, t: +g.at || Date.now() };
   // games saved before devil mode existed keep it off
@@ -669,7 +687,7 @@ function restore(g) {
   return st;
 }
 function snap() {
-  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
+  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, kt: S.kt, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
 }
 function save() {
   const g = snap(); if (!g) return;
@@ -864,7 +882,7 @@ function renderVeil() {
     if (rows.length > 1) h = `<div class="vc"><h3>Cả nhóm đã giải xong!</h3><p>${LV[P.level].name} · ${shownCode(P.code)} · ${fmt(S.t)} · ${rows.reduce((n, r) => n + r.bad, 0)} lỗi cả nhóm</p>${rankHTML(rows)}
       <div class="btns"><button type="button" class="btn" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
     else h = `<div class="vc"><h3>Hoàn thành!</h3><p>${LV[P.level].name} · ${shownCode(P.code)}${S.rec ? ' · kỷ lục mới' : ''}</p>
-      <div class="stats"><div><b>${fmt(S.t)}</b><span>Thời gian</span></div><div><b>${S.myOk.length - S.mis + S.cb.bonus}</b><span>Điểm</span></div><div><b>x${S.cb.best}</b><span>Combo cao nhất</span></div><div><b>${S.mis}</b><span>Lỗi</span></div><div><b>${S.hints}</b><span>Gợi ý</span></div>${best != null ? `<div><b>${fmt(best)}</b><span>Kỷ lục</span></div>` : ''}</div>
+      <div class="stats"><div><b>${fmt(S.t)}</b><span>Thời gian</span></div><div><b>${S.myOk.length - S.mis + S.cb.bonus + S.kt.bonus}</b><span>Điểm</span></div><div><b>x${S.cb.best}</b><span>Combo cao nhất</span></div><div><b>+${S.kt.bonus}</b><span>Kiến tạo</span></div><div><b>${S.mis}</b><span>Lỗi</span></div><div><b>${S.hints}</b><span>Gợi ý</span></div>${best != null ? `<div><b>${fmt(best)}</b><span>Kỷ lục</span></div>` : ''}</div>
       <div class="btns"><button type="button" class="btn" data-act="new">Đề mới</button><button type="button" class="btn sec2" data-act="look">Xem lại bàn</button></div></div>`;
   } else if (teamOut() && !S.look) {
     const rows = standings();
@@ -881,7 +899,7 @@ function renderVeil() {
 function rankHTML(rows) {
   const maxOk = Math.max(...rows.map(r => r.ok)), maxBad = Math.max(...rows.map(r => r.bad));
   const top = (v, m) => (v && v === m ? `<span class="top">${v}</span>` : String(v));
-  return `<table class="rt"><thead><tr><th>#</th><th>Người chơi</th><th>Đúng</th><th>Sai</th><th>Combo</th><th>Điểm</th></tr></thead><tbody>${rows.slice(0, 8).map(r => `<tr${r.me ? ' class="me"' : ''}><td>${r.rk}</td><td><span class="dot" style="background:${COLORS[r.c]}"></span>${esc(r.n)}${r.me ? ' (bạn)' : ''}${isOut(r.bad) ? '<span class="tag">hết mạng</span>' : ''}</td><td class="ok">${top(r.ok, maxOk)}</td><td class="bad">${top(r.bad, maxBad)}</td><td class="cb">+${r.bonus}${r.best >= 2 ? ` <small>x${r.best}</small>` : ''}</td><td class="pts">${r.pts}</td></tr>`).join('')}</tbody></table>
+  return `<table class="rt"><thead><tr><th>#</th><th>Người chơi</th><th>Đúng</th><th>Sai</th><th>Combo</th><th>Kiến tạo</th><th>Điểm</th></tr></thead><tbody>${rows.slice(0, 8).map(r => `<tr${r.me ? ' class="me"' : ''}><td>${r.rk}</td><td><span class="dot" style="background:${COLORS[r.c]}"></span>${esc(r.n)}${r.me ? ' (bạn)' : ''}${isOut(r.bad) ? '<span class="tag">hết mạng</span>' : ''}</td><td class="ok">${top(r.ok, maxOk)}</td><td class="bad">${top(r.bad, maxBad)}</td><td class="cb">+${r.bonus}${r.best >= 2 ? ` <small>x${r.best}</small>` : ''}</td><td class="kt">+${r.kt}</td><td class="pts">${r.pts}</td></tr>`).join('')}</tbody></table>
       <p class="hl">${highlights(rows, true).join('<br>')}</p>`;
 }
 function pop(i, text, cls, color) {
@@ -891,14 +909,24 @@ function pop(i, text, cls, color) {
   d.style.left = (s % 9 + 0.5) * C + 'px'; d.style.top = (((s / 9) | 0) + 0.6) * C + 'px';
   if (color) d.style.color = color;
   boardEl.append(d);
+  // keep long labels inside the board on edge cells
+  const half = d.offsetWidth / 2 + 2, x = (s % 9 + 0.5) * C;
+  if (half * 2 < 9 * C) d.style.left = Math.min(9 * C - half, Math.max(half, x)) + 'px';
   const kill = () => d.remove(); d.addEventListener('animationend', kill); setTimeout(kill, 1600);
 }
 function renderCombo() {
-  const box = $('#combo'), n = S && !S.done && !iOut() ? myCombo() : 0, k = n ? n + ':' + S.cb.at : 'idle';
+  const box = $('#combo'), live = S && P && !S.done && !iOut(), n = live ? myCombo() : 0, end = live && cellsLeft() <= COMBO_END, kt = live ? ktNow() : 0, w = live ? stall() : 0;
+  const k = n ? n + ':' + S.cb.at : live ? `idle:${end}:${kt}:${w >= 5 ? w : 0}` : 'off';
   if (box._k === k) return;
   box._k = k;
-  box.classList.toggle('on', !!n); box.classList.toggle('hot', n >= 2);
-  if (!n) return box.replaceChildren(el('span', '', `Combo: điền đúng liên tiếp, mỗi ô cách nhau dưới ${COMBO_MS / 1000} giây để được thưởng điểm`));
+  box.classList.toggle('on', !!n); box.classList.toggle('hot', n >= 2); box.classList.toggle('kt', !n && kt > 0); box.classList.toggle('end', !n && end);
+  if (!n) {
+    const wait = w >= 5 ? `cả nhóm chưa có số mới ${fmt(w)}` : '';
+    if (kt) return box.replaceChildren(el('b', '', '+' + kt), el('span', '', `Kiến tạo: ô đúng tiếp theo +${1 + kt}${kt < KT_MAX ? '' : ' (tối đa)'}`), el('span', 'cbn', wait));
+    if (end) return box.replaceChildren(el('span', '', `Chặng cuối: còn ${cellsLeft()} ô, không tính combo nữa`), el('span', 'cbn', wait));
+    if (w >= 5) return box.replaceChildren(el('span', '', `Kiến tạo: ${KT_STEP} giây chưa có số mới thì ô đúng tiếp theo thêm +1`), el('span', 'cbn', wait));
+    return box.replaceChildren(el('span', '', `Combo: điền đúng liên tiếp, mỗi ô cách nhau dưới ${COMBO_MS / 1000} giây để được thưởng điểm`));
+  }
   const bar = el('i'); bar.style.setProperty('--d', Math.max(0, COMBO_MS - (Date.now() - S.cb.at)) + 'ms');
   box.replaceChildren(el('b', '', 'x' + n), el('span', '', n >= 2 ? 'Combo!' : 'Combo'), el('span', 'cbn', `ô đúng tiếp theo +${1 + comboBonus(n + 1)}`), bar);
 }
@@ -984,16 +1012,18 @@ function renderLive() {
 // who did best and worst; ties list every name
 function highlights(rows, html) {
   const nm = r => (html ? `<b>${esc(r.n)}</b>` : r.n), who = (k, m) => rows.filter(r => r[k] === m).map(nm).join(', ');
-  const mOk = Math.max(...rows.map(r => r.ok)), mBad = Math.max(...rows.map(r => r.bad)), mBest = Math.max(...rows.map(r => r.best));
-  return [mOk && `Đúng nhiều nhất: ${who('ok', mOk)} (${mOk} ô)`, mBad && `Sai nhiều nhất: ${who('bad', mBad)} (${mBad} lần)`, mBest >= 2 && `Combo cao nhất: ${who('best', mBest)} (x${mBest})`].filter(Boolean);
+  const mOk = Math.max(...rows.map(r => r.ok)), mBad = Math.max(...rows.map(r => r.bad)), mBest = Math.max(...rows.map(r => r.best)), mKt = Math.max(...rows.map(r => r.kt)), mKb = Math.max(...rows.map(r => r.ktBest));
+  return [mOk && `Đúng nhiều nhất: ${who('ok', mOk)} (${mOk} ô)`, mBad && `Sai nhiều nhất: ${who('bad', mBad)} (${mBad} lần)`, mBest >= 2 && `Combo cao nhất: ${who('best', mBest)} (x${mBest})`,
+    mKt && (who('kt', mKt) === who('ktBest', mKb) ? `Kiến tạo nhiều nhất: ${who('kt', mKt)} (+${mKt}, lần lớn nhất +${mKb})`
+      : `Kiến tạo nhiều nhất: ${who('kt', mKt)} (+${mKt}) · lần kiến tạo lớn nhất: ${who('ktBest', mKb)} (+${mKb})`)].filter(Boolean);
 }
 function standings() {
   if (!P || !S) return [];
   const ms = mates(), on = new Set(ms.map(([, x]) => x.p.u)), onNames = new Set(ms.map(([, x]) => nameOf(x.p)));
-  const rows = [{ u: uid, n: me.n, c: me.c, ok: S.myOk.length, bad: S.mis, bonus: S.cb.bonus, best: S.cb.best, cur: myCombo(), me: true, on: true }];
+  const rows = [{ u: uid, n: me.n, c: me.c, ok: S.myOk.length, bad: S.mis, bonus: S.cb.bonus, best: S.cb.best, kt: S.kt.bonus, ktBest: S.kt.best, cur: myCombo(), me: true, on: true }];
   // a player who left and came back in a new tab shows up once, under the new tab
-  for (const [u, e] of Object.entries(S.sc)) if (u !== uid && (on.has(u) || !onNames.has(e[0]))) rows.push({ u, n: e[0], c: e[1], ok: e[2], bad: e[3], bonus: e[5] || 0, best: e[6] || 0, cur: on.has(u) ? liveCombo.get(u) || 0 : 0, on: on.has(u) });
-  for (const r of rows) r.pts = r.ok - r.bad + r.bonus;
+  for (const [u, e] of Object.entries(S.sc)) if (u !== uid && (on.has(u) || !onNames.has(e[0]))) rows.push({ u, n: e[0], c: e[1], ok: e[2], bad: e[3], bonus: e[5] || 0, best: e[6] || 0, kt: e[7] || 0, ktBest: e[8] || 0, cur: on.has(u) ? liveCombo.get(u) || 0 : 0, on: on.has(u) });
+  for (const r of rows) r.pts = r.ok - r.bad + r.bonus + r.kt;
   rows.sort((a, b) => b.pts - a.pts || b.ok - a.ok || a.bad - b.bad || b.on - a.on);
   rows.forEach((r, k) => { const q = rows[k - 1]; r.rk = q && q.pts === r.pts && q.ok === r.ok && q.bad === r.bad ? q.rk : k + 1; });
   return rows;
@@ -1002,19 +1032,21 @@ function renderRank(ms) {
   const rows = standings(), where = new Map(), multi = rows.length > 1;
   for (const [, x] of ms) if (typeof x.p.u === 'string') where.set(x.p.u, x.p.s);
   const maxOk = multi ? Math.max(...rows.map(r => r.ok)) : 0, maxBad = multi ? Math.max(...rows.map(r => r.bad)) : 0;
-  const pe = $('#people'), key = JSON.stringify([S.lv.n, rows.map(r => [r.u, r.n, r.c, r.ok, r.bad, r.bonus, r.cur, r.rk, r.on, r.me ? S.sel : where.get(r.u)]), maxOk, maxBad]);
+  const pe = $('#people'), key = JSON.stringify([S.lv.n, rows.map(r => [r.u, r.n, r.c, r.ok, r.bad, r.bonus, r.kt, r.cur, r.rk, r.on, r.me ? S.sel : where.get(r.u)]), maxOk, maxBad]);
   if (pe._k !== key) {
     pe._k = key;
     const hd = el('div', 'rkr hd');
     hd.append(el('span', 'rk', '#'), el('span', 'nm', 'Người chơi'), el('span', 'num', 'Đúng'), el('span', 'num', 'Sai'), el('span', 'num', 'Điểm'));
-    hd.lastChild.title = 'Điểm = đúng − sai + thưởng combo (số nhỏ màu cam)';
+    hd.lastChild.title = 'Điểm = đúng − sai + thưởng combo (số nhỏ màu cam) + kiến tạo (số nhỏ màu tím)';
     pe.replaceChildren(hd, ...rows.map(r => {
       const row = el('div', 'rkr' + (multi && r.rk === 1 ? ' r1' : '') + (r.on ? '' : ' off'));
       const av = el('span', 'av', (r.n.charAt(0) || '?').toUpperCase()); av.style.background = COLORS[r.c];
       const tx = el('span', 'nm', r.n + (r.me ? ' (bạn)' : '')), at = r.me ? S.sel : where.get(r.u), sub = el('span', 'sub');
       if (r.cur >= 2) tx.append(el('span', 'cbx', 'x' + r.cur));
       const pts = el('span', 'num pts', String(r.pts));
-      if (r.bonus) { pts.append(el('small', 'cbs', '+' + r.bonus)); pts.title = `Gồm +${r.bonus} điểm thưởng combo`; }
+      if (r.bonus) pts.append(el('small', 'cbs', '+' + r.bonus));
+      if (r.kt) pts.append(el('small', 'kts', '+' + r.kt));
+      if (r.bonus || r.kt) pts.title = [r.bonus && `+${r.bonus} thưởng combo`, r.kt && `+${r.kt} kiến tạo`].filter(Boolean).join(', ');
       const n = S.lv.n, left = n ? Math.max(0, n - r.bad) : 0;
       if (n && !left) sub.append(el('b', 'dead', 'hết mạng'));
       else if (n && n <= 5) { const hs = el('span', 'hs'); for (let k = 0; k < n; k++) hs.append(el('i', k < left ? '' : 'x', '♥')); sub.append(hs); }
@@ -1029,7 +1061,7 @@ function renderRank(ms) {
       return row;
     }));
   }
-  $('#rankNote').textContent = multi ? highlights(rows).join(' · ') : 'Điền đúng ô mới +1 điểm, sai −1 điểm và mất 1 mạng, gợi ý không tính. Combo cộng thêm điểm. Có người cùng giải thì bảng cập nhật ngay.';
+  $('#rankNote').textContent = multi ? highlights(rows).join(' · ') : `Điền đúng ô mới +1 điểm, sai −1 điểm và mất 1 mạng, gợi ý không tính. Combo cộng thêm điểm (trừ chặng ${COMBO_END} ô cuối). Kiến tạo: cả nhóm cứ ${KT_STEP} giây chưa có số mới thì ô đúng tiếp theo thêm +1, tối đa +${KT_MAX}. Có người cùng giải thì bảng cập nhật ngay.`;
   $('#stRank').hidden = !multi;
   if (multi) $('#stRankText').textContent = `Hạng ${rows.find(r => r.me).rk}/${rows.length}`;
 }
@@ -1109,7 +1141,7 @@ function clearNotes(i, d, keep) {
 }
 // a restart starts a new round: clean board, scores and chat history stay, the ranking starts again
 function newRound() {
-  Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), rot: 0, rotAt: 0 });
+  Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), kt: noKt(), rot: 0, rotAt: 0 });
   // text notes go too, as newer empty ones, so the wipe reaches everyone and an older copy cannot bring them back
   if (S.tx.some(e => e && e.t)) { S.txc++; S.tx = S.tx.map(e => (e && e.t ? { t: '', v: S.txc, n: me.n, c: me.c } : e)); }
   txEdit = -1; txShut = -1;
@@ -1122,7 +1154,7 @@ function checkWin() {
     if (best[k] == null || S.t < best[k]) { best[k] = S.t; S.rec = true; store.set('ks-best-v1', best); }
     log(`Đã giải xong ${shownCode(P.code)} sau ${fmt(S.t)}`, 'var(--ok)');
     const rows = standings();
-    if (rows.length > 1) rows.slice(0, 8).forEach(r => log(`Hạng ${r.rk}: ${r.n}${r.me ? ' (bạn)' : ''}, ${r.ok} đúng, ${r.bad} sai, +${r.bonus} combo, ${r.pts} điểm`, COLORS[r.c]));
+    if (rows.length > 1) rows.slice(0, 8).forEach(r => log(`Hạng ${r.rk}: ${r.n}${r.me ? ' (bạn)' : ''}, ${r.ok} đúng, ${r.bad} sai, +${r.bonus} combo, +${r.kt} kiến tạo, ${r.pts} điểm`, COLORS[r.c]));
   } else if (!full && S.done) { S.done = false; S.look = false; }
 }
 function act(i, v, wrong) { S.la = [i, v, wrong ? 1 : 0, ++actSeq + Date.now() % 100000 * 1000]; }
@@ -1193,6 +1225,7 @@ function enter(d, asNote) {
     return after();
   }
   if (S.val[i] === d) return;
+  const end = cellsLeft() <= COMBO_END;
   const h = { i, v: S.val[i], n: S.notes[i], cl: [] };
   bump(i, d); S.notes[i] = 0;
   const wrong = d !== P.solution[i];
@@ -1205,11 +1238,15 @@ function enter(d, asNote) {
     clearNotes(i, d, h.cl);
     if (!S.myOk.includes(i)) {
       S.myOk.push(i);
-      const n = myCombo() + 1, b = comboBonus(n);
-      S.cb = { n, at: Date.now(), best: Math.max(S.cb.best, n), bonus: S.cb.bonus + b };
-      pop(i, n >= 2 ? `Combo x${n} +${1 + b}` : '+1', n >= 2 ? 'cb' : '');
+      // a combo needs a digit of yours under 15 s ago, kiến tạo 15 s with no new digit at all: never both at once
+      const n = end ? 0 : myCombo() + 1, b = comboBonus(n), k = ktNow(), w = stall();
+      S.cb = { n, at: n ? Date.now() : 0, best: Math.max(S.cb.best, n), bonus: S.cb.bonus + b };
+      S.kt = { at: S.t, bonus: S.kt.bonus + k, best: Math.max(S.kt.best, k) };
+      if (k) pop(i, `Kiến tạo +${1 + k}`, 'kt');
+      else pop(i, n >= 2 ? `Combo x${n} +${1 + b}` : '+1', n >= 2 ? 'cb' : '');
+      if (k >= 4) log(`Bạn kiến tạo +${k}: tìm ra ${cellName(i)} sau ${fmt(w)} cả nhóm chưa có số mới`, 'var(--kt)');
       if (milestone(n)) log(`Bạn đạt combo x${n}!`, 'var(--combo)');
-    }
+    } else S.kt.at = S.t;
   }
   act(i, d, wrong); S.hist.push(h);
   after();
@@ -1241,7 +1278,7 @@ function hint() {
   const need = j => !P.givens[j] && S.val[j] !== P.solution[j];
   let i = S.sel;
   if (i < 0 || !need(i)) { const c = []; for (let j = 0; j < 81; j++) if (need(j)) c.push(j); if (!c.length) return; i = c[Math.floor(Math.random() * c.length)]; }
-  S.hints++; bump(i, P.solution[i]); S.notes[i] = 0; clearNotes(i, P.solution[i]); S.sel = i; act(i, P.solution[i]);
+  S.hints++; bump(i, P.solution[i]); S.notes[i] = 0; clearNotes(i, P.solution[i]); S.sel = i; act(i, P.solution[i]); S.kt.at = S.t;
   after();
 }
 function select(i) { if (!S || S.paused) return; S.sel = i; txShut = -1; render(); publish(); }
@@ -1346,7 +1383,7 @@ function merge(pr) {
     const kv = ks[i], v = +pr.v[i], ok = v > 0 && v === P.solution[i];
     // equal versions mean two people wrote the cell at the same moment: the correct digit wins, else the larger one
     if (kv > S.ver[i] || (kv === S.ver[i] && kv > 0 && (ok !== isLocked(i) ? ok : v > S.val[i]))) {
-      if (S.val[i] !== v) { S.val[i] = v; ch = true; if (v && v === P.solution[i]) { S.notes[i] = 0; clearNotes(i, v); } }
+      if (S.val[i] !== v) { S.val[i] = v; ch = true; if (v && v === P.solution[i]) { S.notes[i] = 0; clearNotes(i, v); S.kt.at = S.t; } }
       S.ver[i] = kv;
     }
     if (kv > S.clock) S.clock = kv;
@@ -1368,8 +1405,12 @@ function syncPeers() {
     if (okA) {
       const key = a.join(',');
       if (lastAct.has(id) && lastAct.get(id) !== key) {
+        const o = typeof p.u === 'string' ? S.sc[p.u] : null, kd = o ? clampInt(cbA[3], 0, 2000) - (o[7] || 0) : 0;
         if (a[0] < 0) { newRound(); ch = true; }
-        else if (a[1] && !a[2] && cn >= 2) pop(a[0], `${nm} x${cn}`, 'cb', col);
+        else if (a[1] && !a[2] && kd > 0) {
+          pop(a[0], `${nm} +${1 + kd}`, 'kt', col);
+          if (kd >= 4) log(`${nm} kiến tạo +${kd}: tìm ra ${cellName(a[0])} khi cả nhóm đang kẹt`, col);
+        } else if (a[1] && !a[2] && cn >= 2) pop(a[0], `${nm} x${cn}`, 'cb', col);
         log(a[0] < 0 ? `${nm} làm lại đề: bàn chung được xoá trắng, bảng xếp hạng tính lại từ đầu` : a[1] ? `${nm} điền ${a[1]} vào ${cellName(a[0])}${a[2] ? ' (sai)' : ''}` : `${nm} xoá ${cellName(a[0])}`, col);
       }
       lastAct.set(id, key);
@@ -1394,8 +1435,8 @@ function syncPeers() {
     }
     // each player reports their own score; keep the last known one, also after they leave
     if (typeof p.u === 'string' && /^[a-z0-9]{6,16}$/.test(p.u) && p.u !== uid && Number.isInteger(p.ok) && Number.isInteger(p.bad)) {
-      const e = [nm, colorOf(p), Math.min(81, Math.max(0, p.ok)), Math.min(9999, Math.max(0, p.bad)), Date.now(), clampInt(cbA[2], 0, 400), clampInt(cbA[1], 0, 81)], o = S.sc[p.u];
-      if (!o || [0, 1, 2, 3, 5, 6].some(k => o[k] !== e[k])) sc = true;
+      const e = [nm, colorOf(p), Math.min(81, Math.max(0, p.ok)), Math.min(9999, Math.max(0, p.bad)), Date.now(), clampInt(cbA[2], 0, 400), clampInt(cbA[1], 0, 81), clampInt(cbA[3], 0, 2000), clampInt(cbA[4], 0, KT_MAX)], o = S.sc[p.u];
+      if (!o || [0, 1, 2, 3, 5, 6, 7, 8].some(k => o[k] !== e[k])) sc = true;
       if (cn > (liveCombo.get(p.u) || 0) && milestone(cn)) log(`${nm} đạt combo x${cn}!`, col);
       liveCombo.set(p.u, cn);
       if (o && !isOut(o[3]) && isOut(e[3])) log(`${nm} đã hết mạng`, 'var(--err)');
@@ -1417,7 +1458,7 @@ function presenceObj() {
   const x = [];
   S.tx.forEach((e, i) => { if (e) x.push([i, e.v, e.t, e.n, e.c]); });
   x.sort((a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[1] - b[1]);
-  const p = { bv: BUILD, x: x.length ? x : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
+  const p = { bv: BUILD, x: x.length ? x : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus, S.kt.bonus, S.kt.best], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
   // the Claude room caps each person's state at 4 KiB: drop deleted notes first, then the oldest chat lines, then
   // the oldest notes (mates who already have those keep them)
   const big = () => new TextEncoder().encode(JSON.stringify(p)).length > 3800;
@@ -3118,7 +3159,7 @@ setInterval(() => {
   if (document.visibilityState !== 'visible' || !P || !S || generating) return;
   if (!S.done && !teamOut()) devilTick();
   if (!ready() || teamOut()) return;
-  S.t++; $('#time').textContent = fmt(S.t);
+  S.t++; $('#time').textContent = fmt(S.t); renderCombo();
   if (S.t % 10 === 0) save();
 }, 1000);
 const roBoard = new ResizeObserver(() => { drawSvg(); if (S && !DR) renderTx(); });
