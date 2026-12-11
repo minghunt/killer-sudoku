@@ -13,7 +13,7 @@ Trò chơi Killer Sudoku bằng tiếng Việt, chạy hoàn toàn trên trình 
 - **Kiến tạo**: cả nhóm cứ 30 giây chưa có số đúng mới thì ô đúng tiếp theo được thêm +1 điểm (tối đa +10). Ai tìm ra ô đó thì người đó được cả phần thưởng. Thanh combo hiện phần thưởng đang chờ và thời gian cả nhóm chưa có số mới; thời gian chỉ tính lúc bạn đang mở bàn cờ và không tạm dừng.
 - Khung "Tổ hợp của lồng" liệt kê các bộ số có thể điền vào lồng đang chọn.
 - Tiến độ được lưu trong trình duyệt theo từng mã đề (12 đề gần nhất), cùng với kỷ lục thời gian.
-- **Mã đề**: Killer dạng `C-482193` (chữ cái đầu là độ khó D/T/K/C), Cổ điển dạng `SD-123456` (S rồi đến độ khó), phòng vẽ dạng `VD-123456` hoặc `VT-123456`, đề từ ảnh dạng `I-…`. Cùng một mã thì luôn ra cùng một đề.
+- **Mã đề**: Killer dạng `C-482193` (chữ cái đầu là độ khó D/T/K/C), Cổ điển dạng `SD-123456` (S rồi đến độ khó), phòng vẽ dạng `VD-123456`, `VT-123456` hoặc `VM-123456`, đề từ ảnh dạng `I-…`. Cùng một mã thì luôn ra cùng một đề.
 - **Đề riêng** (mã `R-1`, `R-2`…): đề nhập tay, khai báo trong `CUSTOM` của `engine.js` dưới dạng `[tổng, [chỉ số ô]]`, với chỉ số ô = hàng × 9 + cột. Lời giải được tính tự động khi mở đề.
 - **Nhập đề từ ảnh** (mục "Đề riêng" → "Nhập đề từ ảnh…", hoặc bảng lệnh `Ctrl+P`): dán ảnh chụp đề Killer bằng `Ctrl+V` ở bất cứ đâu trên trang, kéo thả ảnh vào, hoặc chọn tệp ảnh. Máy tìm lưới 9×9, đọc nét lồng đứt và tổng ở góc mỗi lồng, rồi giải thử để chắc đề có đúng một lời giải. Tổng nào máy phải suy ra vì khác chữ nhìn thấy thì tô cam để xem lại. Ảnh lệch thì kéo 4 góc khung xanh cho khớp lưới. Đọc sai nét lồng thì bấm sát cạnh giữa hai ô để nối hay tách lồng. Đọc sai tổng thì chọn lồng rồi gõ số, hoặc gõ vào ô "Tổng lồng" bên dưới (trên điện thoại). Ảnh chỉ được đọc ngay trong trình duyệt, không gửi đi đâu. Đề nhận được có mã `I-…` chứa trọn đề, nên gửi mã hay liên kết là bạn bè mở được và giải chung như mọi đề khác (trên màn hình mã hiện gọn thành `I-` và 6 chữ số). Đọc tốt nhất với ảnh chụp màn hình rõ nét; ảnh phóng to bị nhoè hoặc quá nhỏ thì có thể phải sửa tay.
 
@@ -38,8 +38,14 @@ Mục **Vẽ chung** trong explorer (hoặc bảng lệnh `Ctrl+P`) mở một p
 
 - **Vẽ đôi** (mã `VD-123456`): khung chia đôi theo chiều dọc. Người vào trước vẽ nửa trái, người sau vẽ nửa phải, mỗi nửa một kiểu bút khác nhau, chọn ngẫu nhiên theo đề trong 7 kiểu: Bút chì, Bút sáp, Màu nước, Đèn neon (nền tối), Pixel, Chấm bi, Mực tàu. Mỗi người chỉ vẽ được trong nửa của mình.
 - **Vẽ và tô** (mã `VT-123456`): một người vẽ nét bằng bút mực, người kia tô màu bằng cọ hoặc xô sơn. Màu luôn nằm dưới nét. Xô sơn tô kín vùng được bao bởi nét vẽ; nét đổi thì vùng tô tự tính lại.
+- **Vẽ mù** (mã `VM-123456`): mỗi ván có 3 bước, và trong lúc vẽ không ai thấy phần của người kia, nộp xong mới thấy.
+  1. Một người vẽ khung ngoài của đề, không vẽ chi tiết. Hai người thay phiên vẽ khung theo ván.
+  2. Khung hiện mờ trên khung vẽ của cả hai. Mỗi người đồ lại khung bằng bút mực và thêm chi tiết theo ý mình, rồi nộp.
+  3. Hai người đổi tranh cho nhau và tô màu tranh của người kia bằng cọ hoặc xô sơn (xô sơn tô kín vùng trong nét của tranh đó), rồi nộp.
+
+  Khi cả hai nộp màu xong, cả phòng thấy tranh 1, khung gốc ở giữa và tranh 2. Mỗi người chấm 1 đến 5 sao cho cả hai tranh, kể cả tranh của mình. Điểm được giấu cho tới khi hai người vẽ chấm xong, rồi hiện điểm trung bình kèm lời nhận xét, tranh nào thắng, câu "Tự tin hơi lố" hoặc "Khiêm tốn quá" khi điểm tự chấm lệch từ 2 sao trở lên so với người khác chấm, và **máy chấm**: phần trăm khung gốc có nét đồ nằm sát bên. Hai tranh bằng sao thì máy chấm phân thắng thua. "Tải ảnh" lưu cả ba tranh kèm kết quả vào một ảnh; "Ván mới" sang ván sau, đổi người vẽ khung.
 - Mỗi người có bút, tẩy, bảng màu và 3 cỡ nét theo kiểu bút của mình, cùng hoàn tác (`Ctrl+Z`), xoá hết phần mình và tải tranh về (PNG). Phím tắt: `B` bút, `E` tẩy, `F` xô sơn, `[` `]` đổi cỡ.
-- Ai vào thêm khi đủ 2 người thì xem và chat. Khi có chỗ trống thì bấm vào chỗ đó phía trên khung (hoặc bấm vào khung) để vẽ. Con trỏ của người kia hiện trên khung kèm tên.
+- Ai vào thêm khi đủ 2 người thì xem và chat. Khi có chỗ trống thì bấm vào chỗ đó phía trên khung (hoặc bấm vào khung) để vẽ. Con trỏ của người kia hiện trên khung kèm tên (trừ Vẽ mù).
 - Tranh được lưu trong trình duyệt theo mã phòng (6 phòng gần nhất), nên tải lại trang vẫn giữ tranh và chỗ ngồi. Người vào sau nhận đủ tranh từ người đang vẽ.
 
 Nét vẽ đi cùng trạng thái của mỗi người: mỗi nét có số thứ tự chỉ tăng, ai cũng báo nét đầu tiên mình còn thiếu, và người giữ chỗ gửi các nét từ đó (trên claude.ai mỗi lần tối đa khoảng 3,8 KB, qua MQTT khoảng 14 KB).

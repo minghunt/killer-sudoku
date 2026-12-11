@@ -25,7 +25,7 @@
 --input:light-dark(#ffffff,#3c3c3c);--inputline:light-dark(#cecece,#4a4a4a);
 --btn:light-dark(#007acc,#0e639c);--btnh:light-dark(#0062a3,#1177bb);--btn2:light-dark(#e5e5e5,#3a3d41);--btn2h:light-dark(#d4d4d4,#45494e);
 --blue:#007acc;--focus:light-dark(#0090f1,#007fd4);--ok:light-dark(#388a34,#89d185);
---num:light-dark(#098658,#b5cea8);--entry:light-dark(#0451a5,#9cdcfe);--err:light-dark(#e51400,#f14c4c);--combo:light-dark(#c75000,#ffb454);--kt:light-dark(#8a3ffc,#c5a3ff);
+--num:light-dark(#098658,#b5cea8);--entry:light-dark(#0451a5,#9cdcfe);--err:light-dark(#e51400,#f14c4c);--combo:light-dark(#c75000,#ffb454);--kt:light-dark(#8a3ffc,#c5a3ff);--vm:#c586c0;
 --sel:light-dark(#add6ff,#264f78);--hl:light-dark(#f3f7fc,#262a30);--same:light-dark(#d6e6f8,#3a3d41);--clash:light-dark(#fde4e4,#4b2326);
 --grid:light-dark(#e0e0e0,#34373a);--box:light-dark(#7a7a7a,#6e6e6e);--cage:light-dark(#9aa3ad,#76818a);--note:light-dark(#767676,#8f8f8f);
 --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Ubuntu,"Droid Sans",sans-serif;
@@ -306,6 +306,31 @@ body.drawing #stage{display:none}
 .szb[aria-pressed=true]{background:var(--btn);color:#fff}
 .dsep{width:1px;height:22px;margin:0 2px;background:var(--line)}
 .dnote{margin:0;color:var(--muted);font-size:12px;text-align:center}
+.tool.pri{background:var(--btn);color:#fff}
+.tool.pri:hover{background:var(--btnh)}
+/* blind drawing: the step, a note over the canvas while waiting, and the three pictures at the end */
+.vmstep{margin:0;padding:6px 10px;border:1px solid var(--line);border-left:3px solid var(--vm);border-radius:3px;background:var(--side);font-size:12px;line-height:1.45}
+.cvmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:82%;padding:10px 14px;border-radius:6px;background:rgb(0 0 0 / .62);color:#fff;font-size:13px;line-height:1.4;text-align:center;pointer-events:none}
+.cvmsg.top{top:10px;transform:translateX(-50%);padding:5px 12px;font-size:12px}
+.cvmsg[hidden]{display:none}
+.vmshow{width:100%;max-width:1100px;flex:none;display:grid;grid-template-columns:1fr .62fr 1fr;align-items:start;gap:14px}
+/* the outline sits level with the middle of the two pictures (a margin in % follows the column width) */
+.vmshow .mid{margin-top:30.6%}
+.vmshow[hidden]{display:none}
+.vmshow figure{margin:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+.vmshow canvas{display:block;width:100%;aspect-ratio:1;box-shadow:0 0 0 1px var(--line),0 3px 12px rgb(0 0 0 / .18)}
+.vmshow figcaption{color:var(--muted);font-size:12px;line-height:1.4;text-align:center}
+.vmshow figcaption b{color:var(--ink);font-size:13px}
+@media (max-width:640px){.vmshow{grid-template-columns:1fr}.vmshow .mid{width:60%;margin-top:0;justify-self:center}}
+.vote{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:12px;line-height:1.4;text-align:center}
+.stars{display:flex;gap:2px}
+.stars button{width:32px;height:32px;padding:0;border:0;border-radius:3px;background:none;color:color-mix(in srgb,var(--muted) 45%,transparent);font-size:24px;line-height:1;cursor:pointer}
+.stars button:hover{background:var(--btn2)}
+.stars button[aria-pressed=true]{color:#e8a317}
+.vscore{color:#e8a317;font:700 22px/1.2 var(--mono)}
+.vscore small{margin-left:6px;color:var(--ink);font:600 13px var(--ui)}
+.vquip{color:var(--vm);font-weight:600}
+.vwin{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;background:var(--vm);color:#fff;font:700 11px/18px var(--ui);vertical-align:1px}
 /* picture importer */
 .imp{position:fixed;inset:0;z-index:45;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;background:rgb(0 0 0 / .4)}
 .imp[hidden]{display:none}
@@ -406,7 +431,7 @@ body{overflow:auto}
       <li>Kiến tạo: cả nhóm cứ 30 giây chưa có số đúng mới thì ô đúng tiếp theo được thêm +1 (tối đa +10), ai tìm ra thì người đó được. Thời gian chỉ tính lúc bạn đang mở bàn cờ và không tạm dừng.</li>
       <li>Viền màu trên ô là chỗ người giải chung đang đứng; rê chuột (hoặc chạm) vào ô đó để xem tên.</li>
       <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
-      <li>Vẽ chung: chọn Vẽ đôi (khung chia đôi, mỗi người một nửa với một kiểu bút khác nhau) hoặc Vẽ và tô (một người vẽ nét, một người tô màu), rồi gửi mã cho bạn. Người vào trước vẽ nửa trái hoặc vẽ nét, người sau vẽ nửa phải hoặc tô màu, ai vào thêm thì xem.</li>
+      <li>Vẽ chung: chọn Vẽ đôi (khung chia đôi, mỗi người một nửa với một kiểu bút khác nhau), Vẽ và tô (một người vẽ nét, một người tô màu) hoặc Vẽ mù (một người vẽ khung ngoài, cả hai đồ lại khung và thêm chi tiết mà không thấy của nhau, rồi đổi tranh để tô màu; cả hai nộp xong mới xem được), rồi gửi mã cho bạn. Người vào trước vẽ nửa trái, vẽ nét hoặc tranh 1, người sau vẽ nửa phải, tô màu hoặc tranh 2, ai vào thêm thì xem.</li>
       <li>Số sai bị gạch đỏ. Mỗi người có số mạng theo "Cài đặt ván" (mặc định 3): sai một lần mất một mạng, hết mạng thì chỉ xem và chat.</li>
       <li><kbd>1</kbd>–<kbd>9</kbd> điền, <kbd>Shift</kbd>+số ghi chú, <kbd>N</kbd> bật ghi chú, <kbd>T</kbd> chú thích bằng chữ, <kbd>Del</kbd> xoá, <kbd>Ctrl</kbd>+<kbd>Z</kbd> hoàn tác, <kbd>Ctrl</kbd>+<kbd>P</kbd> bảng lệnh.</li>
     </ul></details>
@@ -445,7 +470,8 @@ body{overflow:auto}
         <div class="idea"><span class="k">Đề vẽ</span><b id="ideaText">…</b><button type="button" class="btn sec2" id="ideaBtn" title="Đổi đề vẽ cho cả nhóm (xoá tranh đang vẽ)">Đề khác</button></div>
         <div class="seats" id="seats"></div>
       </div>
-      <div class="cvbox" id="cvbox"><canvas id="cv" aria-label="Khung vẽ chung"></canvas><div class="curs" id="curs"></div></div>
+      <div class="cvbox" id="cvbox"><canvas id="cv" aria-label="Khung vẽ chung"></canvas><div class="curs" id="curs"></div><div class="cvmsg" id="cvmsg" hidden></div></div>
+      <div class="vmshow" id="vmshow" hidden></div>
       <div class="dtools" id="dtools"></div>
     </div>
   </main>
@@ -513,7 +539,7 @@ const levelOf = code => code.split('-')[0].toLowerCase();
 const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // bumped when what players share changes; a mate with a lower number (or none) runs an older copy of the page
-const BUILD = 13;
+const BUILD = 14;
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
 const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
@@ -570,10 +596,11 @@ const padBtns = [...$('#pad').children];
 const lvRow = l => `<button type="button" class="row" data-l="${l}">${icon(lvCol(l))}<span class="nm">${LV[l].short || LV[l].name}</span><span class="ds">${LVDESC[l]}</span></button>`;
 $('#levels').innerHTML = `<div class="grp">Killer</div>${['d', 't', 'k', 'c'].map(lvRow).join('')}<div class="grp">Cổ điển</div>${['sd', 'st', 'sk', 'sc'].map(lvRow).join('')}`;
 
-/* drawing rooms: VD-123456 = two halves in two styles, VT-123456 = one draws the lines, one colours them */
-const DRAWLV = { vd: { name: 'Vẽ đôi', ds: 'chia đôi, 2 kiểu bút' }, vt: { name: 'Vẽ và tô', ds: '1 vẽ nét, 1 tô màu' } };
-const DRCOL = { vd: '#4fc1ff', vt: '#d7ba7d' };
-const isDraw = c => /^V[DT]-/.test(c || '');
+/* drawing rooms: VD-123456 = two halves in two styles, VT-123456 = one draws the lines, one colours them,
+   VM-123456 = blind: one draws an outline, both trace it and add details unseen, then each colours the other's */
+const DRAWLV = { vd: { name: 'Vẽ đôi', ds: 'chia đôi, 2 kiểu bút' }, vt: { name: 'Vẽ và tô', ds: '1 vẽ nét, 1 tô màu' }, vm: { name: 'Vẽ mù', ds: 'vẽ khung, đồ mù, đổi tô' } };
+const DRCOL = { vd: '#4fc1ff', vt: '#d7ba7d', vm: '#c586c0' };
+const isDraw = c => /^V[DTM]-/.test(c || '');
 const codeName = c => { const l = levelOf(c); return (LV[l] || DRAWLV[l] || { name: c }).name; };
 const penIcon = col => `<svg class="fi" viewBox="0 0 16 16"><path d="M11.5 2.5a1.5 1.5 0 0 1 2 2L5 13l-3 1 1-3z" fill="none" stroke="${col}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
 $('#draws').innerHTML = Object.keys(DRAWLV).map(l => `<button type="button" class="row" data-l="${l}">${penIcon(DRCOL[l])}<span class="nm">${DRAWLV[l].name}</span><span class="ds">${DRAWLV[l].ds}</span></button>`).join('');
@@ -582,7 +609,7 @@ const shownCode = c => (/^I-/.test(c || '') ? 'I-' + String(KS.hashStr(c) % 1000
 function parseCode(s) {
   const mi = /^#?\s*I-([A-Za-z0-9_-]{25,105})\s*$/.exec(String(s || '').trim());
   if (mi) return KS.decodeCages(mi[1]) ? 'I-' + mi[1] : null;
-  const m = /^#?\s*(s?[dtkc]|r|v[dt])\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
+  const m = /^#?\s*(s?[dtkc]|r|v[dtm])\s*-?\s*(\d{1,7})\s*$/i.exec(String(s || '').trim());
   if (!m) return null;
   const l = m[1].toLowerCase(), n = parseInt(m[2], 10);
   if (l === 'r') return KS.CUSTOM[n] ? 'R-' + n : null;
@@ -982,7 +1009,7 @@ function renderLive() {
   else if (net.mode === 'claude' && net.why === 'denied') { text = 'Không vào được'; cls = 'bad'; msg = 'Trên claude.ai chỉ người cùng tổ chức với chủ trang, hoặc được mời qua nút Share và đã đăng nhập, mới vào được phòng giải chung. Người mở liên kết công khai chỉ xem và chơi một mình.' + (MIRROR ? ' Mở bản giải chung để chơi cùng mọi người.' : ''); }
   else if (net.mode === 'mqtt') { const on = clients.some(c => c.connected); text = on ? 'Trực tuyến' : 'Đang kết nối lại…'; cls = on ? 'ok' : ''; }
   else if (net.mode === 'off') { text = 'Ngoại tuyến'; cls = 'bad'; msg = 'Không tải được thư viện kết nối, đang chơi một mình.'; }
-  if (!msg && DR) msg = ms.length ? `${ms.length + 1} người trong phòng vẽ. Nét ai vẽ cũng hiện ngay cho cả nhóm.` : 'Gửi liên kết hoặc mã phòng cho bạn bè. Ai mở cùng mã sẽ vẽ chung khung này với bạn.';
+  if (!msg && DR) msg = ms.length ? `${ms.length + 1} người trong phòng vẽ. ${DR.l === 'vm' ? 'Vẽ mù: nộp xong mới thấy tranh của nhau.' : 'Nét ai vẽ cũng hiện ngay cho cả nhóm.'}` : 'Gửi liên kết hoặc mã phòng cho bạn bè. Ai mở cùng mã sẽ vẽ chung khung này với bạn.';
   if (!msg) msg = ms.length ? `${ms.length + 1} người đang giải chung, bàn đã đúng ${filled()}/81 ô. Số ai điền cũng hiện ngay cho cả nhóm.` : 'Gửi liên kết hoặc mã đề cho bạn bè. Ai mở cùng mã sẽ giải chung bàn này với bạn.';
   conn.className = 'conn ' + cls; $('#connText').textContent = text; $('#liveMsg').textContent = msg;
   const online = cls === 'ok';
@@ -1459,7 +1486,7 @@ function presenceObj() {
   const x = [];
   S.tx.forEach((e, i) => { if (e) x.push([i, e.v, e.t, e.n, e.c]); });
   x.sort((a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[1] - b[1]);
-  const p = { bv: BUILD, x: x.length ? x : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus, S.kt.bonus, S.kt.best], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
+  const p = { bv: BUILD, x: x.length ? x : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, vs: null, vr: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus, S.kt.bonus, S.kt.best], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
   // the Claude room caps each person's state at 4 KiB: drop deleted notes first, then the oldest chat lines, then
   // the oldest notes (mates who already have those keep them)
   const big = () => new TextEncoder().encode(JSON.stringify(p)).length > 3800;
@@ -1618,14 +1645,62 @@ const STY = {
 const VD_STYLES = ['chi', 'sap', 'nuoc', 'neon', 'pixel', 'cham', 'muc'];
 const IDEA_A = ['Con mèo', 'Chú chó', 'Con cá voi', 'Con khủng long', 'Con cú', 'Chú chim cánh cụt', 'Con bạch tuộc', 'Con rồng', 'Chú robot', 'Phi hành gia', 'Ngôi nhà', 'Lâu đài', 'Cái cây', 'Bông hoa hướng dương', 'Cây xương rồng', 'Chiếc xe buýt', 'Chiếc thuyền buồm', 'Chiếc tàu hoả', 'Quả dưa hấu', 'Tô phở', 'Ổ bánh mì', 'Ly trà sữa', 'Chiếc bánh sinh nhật', 'Cây kem ốc quế', 'Con gà trống', 'Con trâu', 'Ông mặt trời', 'Mặt trăng', 'Ngọn núi lửa', 'Chiếc đèn lồng', 'Con ong', 'Con ếch', 'Con heo đất', 'Chiếc nón lá', 'Ông già Noel', 'Con ma', 'Người tuyết', 'Con kỳ lân', 'Chiếc xe máy', 'Con sư tử'];
 const IDEA_B = ['đang đi xe đạp', 'đội nón lá', 'ngoài vũ trụ', 'đang ngủ gật', 'đeo kính râm', 'mặc áo dài', 'đứng dưới mưa', 'đang nhảy múa', 'đang trượt ván', 'trên mặt trăng', 'biết bay', 'tí hon trong tách trà', 'đón Tết', 'trong rừng nấm', 'đang câu cá', 'làm siêu anh hùng', 'làm bằng kẹo', 'đang đánh đàn', 'đang nấu ăn', 'đi học buổi đầu tiên'];
-const seatName = (l, X) => (l === 'vd' ? (X === 'a' ? 'nửa trái' : 'nửa phải') : X === 'a' ? 'phần nét' : 'phần màu');
-const seatLabel = (l, X) => (l === 'vd' ? (X === 'a' ? 'Nửa trái' : 'Nửa phải') : X === 'a' ? 'Vẽ nét' : 'Tô màu');
+const seatName = (l, X) => (l === 'vd' ? (X === 'a' ? 'nửa trái' : 'nửa phải') : l === 'vm' ? (X === 'a' ? 'tranh 1' : 'tranh 2') : X === 'a' ? 'phần nét' : 'phần màu');
+const seatLabel = (l, X) => (l === 'vd' ? (X === 'a' ? 'Nửa trái' : 'Nửa phải') : l === 'vm' ? (X === 'a' ? 'Tranh 1' : 'Tranh 2') : X === 'a' ? 'Vẽ nét' : 'Tô màu');
+// the brush named after a seat, except in blind drawing where both seats use the same ones
+const seatSty = X => (DR.l === 'vm' ? '' : ` (${STY[DR.st[X]].nm})`);
 let DR = null, catchT = 0, saveDT = 0, fillT = 0, drawRaf = 0;
 const curEls = new Map();
 const cv = $('#cv'), cvbox = $('#cvbox');
 const curCode = () => (DR ? DR.code : P ? P.code : '');
-const newLayer = () => ({ ids: [], data: new Map(), ops: new Map(), hi: -1, pn: 0, ver: 0, cur: null, cv: document.createElement('canvas') });
+const newLayer = () => ({ ids: [], data: new Map(), ops: new Map(), hi: -1, pn: 0, ver: 0, wv: 0, wsig: '', cur: null, cv: document.createElement('canvas'), pc: [0, 1, 2].map(() => document.createElement('canvas')) });
 const ctxOf = c => c.getContext('2d');
+/* blind drawing (VM): each round one seat draws an outline (part 0), taking turns by round; then both seats trace it
+   and add details without seeing each other's (part 1); then each colours the other's picture (part 2). A seat hands
+   a part in by naming its newest stroke id: DR.sub[X] = [outline, details, colour], null until handed in. Everyone
+   passes on what they know, so the step moves on for all once both have handed in. Each part paints on its own
+   canvas (Ly.pc), and a player is shown only their own part and what has been handed in. */
+const other = X => (X === 'a' ? 'b' : 'a');
+const noSub = () => ({ a: [null, null, null], b: [null, null, null] });
+const frameSeat = () => (DR.rd % 2 ? 'b' : 'a');
+function vmPhase() {
+  const s = DR.sub;
+  return s[frameSeat()][0] == null ? 0 : s.a[1] == null || s.b[1] == null ? 1 : s.a[2] == null || s.b[2] == null ? 2 : 3;
+}
+// the part a stroke of seat X belongs to
+function partOf(X, id) {
+  const s = DR.sub[X];
+  if (X === frameSeat() && (s[0] == null || id <= s[0])) return 0;
+  return s[1] == null || id <= s[1] ? 1 : 2;
+}
+// the part I may draw in now, or -1: not my turn yet, or handed in
+function myPart() {
+  const X = DR && DR.l === 'vm' ? DR.seat : '';
+  if (!X) return -1;
+  const ph = vmPhase(), s = DR.sub[X];
+  return ph === 0 ? (X === frameSeat() ? 0 : -1) : ph === 1 ? (s[1] == null ? 1 : -1) : ph === 2 ? (s[2] == null ? 2 : -1) : -1;
+}
+// strokes of seat X above this id belong to the part being drawn
+const partFloor = (X, part) => (part === 2 ? DR.sub[X][1] : part === 1 && X === frameSeat() ? DR.sub[X][0] : -1) ?? -1;
+// the lowest stroke id an undo or a clear may touch now: everything in blind drawing that is handed in stays
+const editFloor = X => (DR.l !== 'vm' ? -1 : myPart() < 0 ? Infinity : partFloor(X, myPart()));
+const styOf = (X, id) => (DR.l === 'vm' ? (partOf(X, id) === 2 ? 'co' : 'but') : DR.st[X]);
+const vmName = Y => { const h = DR.hold || holders(); return h[Y] ? h[Y].n : 'người ' + (Y === 'a' ? '1' : '2'); };
+function vmStatus(X) {
+  const ph = vmPhase(), s = DR.sub[X];
+  if (ph === 0) return X === frameSeat() ? 'đang vẽ khung' : 'chờ khung';
+  if (ph === 1) return s[1] == null ? 'đang đồ khung' : 'đã nộp';
+  if (ph === 2) return s[2] == null ? `đang tô ${seatName('vm', other(X))}` : 'đã nộp màu';
+  return 'xong';
+}
+// what shows over the canvas while this player waits: [text, in the middle]
+function vmMsg() {
+  const ph = vmPhase(), X = DR.seat;
+  if (ph === 3) return null;
+  if (ph === 0) return X === frameSeat() ? null : [`Đang chờ ${vmName(frameSeat())} vẽ khung…`, true];
+  if (!X) return [ph === 1 ? 'Hai người đang đồ khung và thêm chi tiết' : 'Hai người đang tô màu tranh của nhau', false];
+  return myPart() < 0 ? [`Đã nộp · đang chờ ${vmName(other(X))}`, false] : null;
+}
 function clipSeat(g, X) {
   if (DR.l !== 'vd') return;
   const W = g.canvas.width, h = Math.round(W / 2);
@@ -1633,35 +1708,48 @@ function clipSeat(g, X) {
 }
 // one stroke onto a layer (k = pixels per unit); fills need the line layer, so they are drawn by paintFill
 function paintOp(g, o, X, id) {
-  const k = g.canvas.width / U, st = STY[DR.st[X]];
-  if (o.t === 'f') return DR.l === 'vt' && X === 'b' ? paintFill(g, o, id) : undefined;
+  const k = g.canvas.width / U, st = STY[styOf(X, id)];
+  if (o.t === 'f') return (DR.l === 'vt' && X === 'b') || (DR.l === 'vm' && partOf(X, id) === 2) ? paintFill(g, o, id, X) : undefined;
   g.save(); clipSeat(g, X);
   g.lineCap = g.lineJoin = 'round';
   if (o.t === 'e') { g.globalCompositeOperation = 'destination-out'; g.strokeStyle = '#000'; g.lineWidth = st.sz[o.w] * 1.6 * k; line(g, o.pts, k); }
   else { const col = st.pal[o.c] || st.pal[0]; g.strokeStyle = g.fillStyle = col; st.paint(g, o.pts, st.sz[o.w] * k, k, mul32(id * 7 + (X === 'a' ? 1 : 2)), col); }
   g.restore();
 }
-// fill: the region around the point, walled by the line layer, measured on a coarse grid and grown by one cell
+// fill: the region around the point, walled by the lines, measured on a coarse grid and grown by one cell.
+// The walls are the line seat's strokes in Vẽ và tô, and in blind drawing the details of the picture being coloured.
 const FM = 324;
-function fillMask() {
-  const A = DR.L.a;
-  if (DR.fm && DR.fm.v === A.ver) return DR.fm;
+const isWall = (X, id, o) => !!o && o.t !== 'f' && (DR.l === 'vt' ? X === 'a' : DR.l === 'vm' && partOf(X, id) === 1);
+// whose fills are walled by seat X's lines
+const filledBy = X => (DR.l === 'vt' ? (X === 'a' ? 'b' : '') : DR.l === 'vm' ? other(X) : '');
+function wallsMoved(X) {
+  const Ly = DR.L[X], Y = filledBy(X);
+  if (!Y) return;
+  let sig = '';
+  for (let n = 0; n < Ly.pn; n++) { const id = Ly.ids[n]; if (isWall(X, id, Ly.ops.get(id))) sig += id + ','; }
+  if (sig === Ly.wsig) return;
+  Ly.wsig = sig; Ly.wv++;
+  fillsLater(Y);
+}
+function fillMask(W) {
+  const A = DR.L[W], fm = DR.fm || (DR.fm = {});
+  if (fm[W] && fm[W].v === A.wv) return fm[W];
   const c = DR.fmc || (DR.fmc = document.createElement('canvas'));
   c.width = c.height = FM;
   const g = c.getContext('2d', { willReadFrequently: true }), k = FM / U;
   g.clearRect(0, 0, FM, FM); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#000';
   for (let n = 0; n < A.pn; n++) {
-    const o = A.ops.get(A.ids[n]); if (!o || o.t === 'f') continue;
+    const id = A.ids[n], o = A.ops.get(id); if (!isWall(W, id, o)) continue;
     g.globalCompositeOperation = o.t === 'e' ? 'destination-out' : 'source-over';
-    g.lineWidth = Math.max(1.6, STY[DR.st.a].sz[o.w] * k * (o.t === 'e' ? 1.6 : 1));
+    g.lineWidth = Math.max(1.6, STY[styOf(W, id)].sz[o.w] * k * (o.t === 'e' ? 1.6 : 1));
     line(g, o.pts, k);
   }
   const px = g.getImageData(0, 0, FM, FM).data, wall = new Uint8Array(FM * FM);
   for (let i = 0; i < FM * FM; i++) wall[i] = px[i * 4 + 3] > 12 ? 1 : 0;
-  return (DR.fm = { v: A.ver, wall });
+  return (fm[W] = { v: A.wv, wall });
 }
-function paintFill(g, o, id) {
-  const m = fillMask(), hit = DR.fc.get(id);
+function paintFill(g, o, id, X) {
+  const m = fillMask(DR.l === 'vt' ? 'a' : other(X)), key = X + id, hit = DR.fc.get(key);
   let im = hit && hit.v === m.v ? hit.cv : null;
   if (!im) {
     const wall = m.wall, reg = new Uint8Array(FM * FM), N = FM * FM;
@@ -1683,40 +1771,44 @@ function paintFill(g, o, id) {
       if (reg[p] || (x > 0 && reg[p - 1]) || (x < FM - 1 && reg[p + 1]) || (p >= FM && reg[p - FM]) || (p < N - FM && reg[p + FM])) { d[p * 4] = r; d[p * 4 + 1] = gg; d[p * 4 + 2] = b; d[p * 4 + 3] = 255; }
     }
     gx.putImageData(data, 0, 0);
-    DR.fc.set(id, { v: m.v, cv: im });
+    DR.fc.set(key, { v: m.v, cv: im });
   }
   g.save(); g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, g.canvas.width, g.canvas.height); g.restore();
 }
 // paint strokes in order while none is missing; a gap waits until its stroke arrives
+// the canvas a stroke paints on: one per seat, or in blind drawing one per part
+const canvasOf = (X, id) => (DR.l === 'vm' ? DR.L[X].pc[partOf(X, id)] : DR.L[X].cv);
 function paintMore(X) {
-  const Ly = DR.L[X], g = ctxOf(Ly.cv);
+  const Ly = DR.L[X];
   let n = 0;
   while (Ly.pn < Ly.ids.length) {
     const id = Ly.ids[Ly.pn];
     if (!Ly.data.has(id)) break;
     const o = Ly.ops.get(id);
-    if (o) paintOp(g, o, X, id);
+    if (o) paintOp(ctxOf(canvasOf(X, id)), o, X, id);
     Ly.pn++; n++;
   }
-  if (n) { Ly.ver++; if (X === 'a' && DR.l === 'vt') fillsLater(); }
+  if (n) { Ly.ver++; wallsMoved(X); }
   return n;
 }
 function redrawLayer(X) {
-  const Ly = DR.L[X], g = ctxOf(Ly.cv);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, Ly.cv.width, Ly.cv.height);
+  const Ly = DR.L[X];
+  for (const c of DR.l === 'vm' ? Ly.pc : [Ly.cv]) { const g = ctxOf(c); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
   Ly.pn = 0; Ly.ver++;
   paintMore(X);
-  if (X === 'a' && DR.l === 'vt') fillsLater();
+  wallsMoved(X);
 }
-// colour fills follow the lines: repaint the colour layer once the lines stop changing
-function fillsLater() {
-  if (![...DR.L.b.ops.values()].some(o => o.t === 'f')) return;
-  clearTimeout(fillT);
-  fillT = setTimeout(() => { if (DR) { redrawLayer('b'); drawDirty(); } }, 250);
+// colour fills follow the lines: repaint a colour layer once the lines it fills stop changing
+const fillQ = new Set();
+function fillsLater(Y) {
+  if (![...DR.L[Y].ops.values()].some(o => o.t === 'f')) return;
+  fillQ.add(Y); clearTimeout(fillT);
+  fillT = setTimeout(() => { if (!DR) return; for (const Z of fillQ) redrawLayer(Z); fillQ.clear(); drawDirty(); }, 250);
 }
 function drawDirty() { if (!drawRaf) drawRaf = requestAnimationFrame(composeDraw); }
 function composeDraw() {
   drawRaf = 0;
+  if (DR && DR.l === 'vm') return composeVm();
   if (!DR || !cv.width) return;
   const g = ctxOf(cv), W = cv.width, h = Math.round(W / 2);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -1730,6 +1822,167 @@ function composeDraw() {
     if (o) livePaint(g, o, X, Ly.hi + 1);
   }
   if (DR.l === 'vd') { g.save(); g.strokeStyle = 'rgba(128,128,128,.6)'; g.lineWidth = Math.max(1, W / 600); g.setLineDash([W / 90, W / 120]); g.beginPath(); g.moveTo(h, 0); g.lineTo(h, W); g.stroke(); g.restore(); }
+}
+// blind drawing: a player sees their own part; the outline faintly while tracing it; and while colouring, the other's lines
+function composeVm() {
+  const ph = vmPhase();
+  if (ph === 3) return renderShow();
+  if (!cv.width) return;
+  const g = ctxOf(cv), W = cv.width, X = DR.seat, F = frameSeat(), part = myPart();
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, W);
+  if (!X) { if (ph >= 1) g.drawImage(DR.L[F].pc[0], 0, 0); return; }
+  if (ph === 0) { if (X === F) vmPart(g, X, 0, true); return; }
+  if (ph === 1) { g.globalAlpha = 0.25; g.drawImage(DR.L[F].pc[0], 0, 0); g.globalAlpha = 1; vmPart(g, X, 1, part === 1); return; }
+  vmPart(g, X, 2, part === 2);
+  g.drawImage(DR.L[other(X)].pc[1], 0, 0);
+}
+// one of my parts, with the stroke I am drawing; an eraser shows by erasing a copy of the part
+function vmPart(g, X, p, live) {
+  const c = DR.L[X].pc[p], d = live && DR.drawing, id = DR.L[X].hi + 1;
+  if (!d || d.o.t === 'f') return g.drawImage(c, 0, 0);
+  if (d.o.t !== 'e') { g.drawImage(c, 0, 0); return paintOp(g, d.o, X, id); }
+  const t = DR.tmp || (DR.tmp = document.createElement('canvas'));
+  if (t.width !== c.width) t.width = t.height = c.width;
+  const tg = ctxOf(t); tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, t.width, t.height);
+  tg.drawImage(c, 0, 0); paintOp(tg, d.o, X, id); g.drawImage(t, 0, 0);
+}
+// the end of a round: picture 1, the outline in the middle, picture 2; each picture is its lines over the other's colour
+const vmPics = () => { const F = frameSeat(); return [
+  { L: [DR.L.b.pc[2], DR.L.a.pc[1]], t: 'Tranh 1', s: `nét ${vmName('a')} · màu ${vmName('b')}` },
+  { L: [DR.L[F].pc[0]], t: 'Khung gốc', s: `${vmName(F)} vẽ`, mid: true },
+  { L: [DR.L.a.pc[2], DR.L.b.pc[1]], t: 'Tranh 2', s: `nét ${vmName('b')} · màu ${vmName('a')}` }]; };
+function renderShow() {
+  const box = $('#vmshow'), pics = vmPics(), key = JSON.stringify([DR.rd, pics.map(q => q.s)]);
+  if (box._k !== key) {
+    box._k = key;
+    box.replaceChildren(...pics.map(q => {
+      const f = el('figure', q.mid ? 'mid' : ''), cap = el('figcaption');
+      cap.append(el('b', '', q.t), el('br'), q.s); f.append(el('canvas'), cap);
+      return f;
+    }));
+  }
+  const r = Math.min(2, Math.max(1, devicePixelRatio || 1));
+  box.querySelectorAll('canvas').forEach((c, k) => {
+    const W = Math.max(1, Math.round(c.clientWidth * r)), g = ctxOf(c);
+    if (c.width !== W) c.width = c.height = W;
+    g.globalAlpha = 1; g.fillStyle = PAPER; g.fillRect(0, 0, W, W);
+    for (const s of pics[k].L) if (s.width) g.drawImage(s, 0, 0, W, W);
+  });
+  renderVotes();
+}
+/* rating the pictures: everyone gives each picture 1 to 5 stars, their own included; the stars stay hidden until both
+   players have rated both, then show with a verdict. The machine rates how closely each traced the outline: the share
+   of the outline that has the tracer's lines nearby, measured the same way on every device. */
+const VERDICT = [[4.5, 'Kiệt tác, treo bảo tàng được rồi'], [3.5, 'Có nghề đấy'], [2.5, 'Tạm ổn, cho qua'], [1.5, 'Hoạ sĩ trường làng'], [0, 'Chắc vẽ bằng chân']];
+const FITV = [[85, 'đồ chuẩn như máy in'], [65, 'khá khớp'], [40, 'hơi lệch'], [0, 'đồ một đằng, khung một nẻo']];
+const pickV = (list, x) => list.find(e => x >= e[0])[1];
+const stars = x => x.toFixed(1).replace('.', ',');
+function vmFit(X) {
+  const N = 200, k = N / U;
+  const mask = (Y, part, w) => {
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d', { willReadFrequently: true }), Ly = DR.L[Y];
+    g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#000';
+    for (const id of Ly.ids) {
+      const o = Ly.ops.get(id);
+      if (!o || o.t === 'f' || partOf(Y, id) !== part) continue;
+      g.globalCompositeOperation = o.t === 'e' ? 'destination-out' : 'source-over';
+      g.lineWidth = o.t === 'e' ? STY.but.sz[o.w] * k * 1.6 : w;
+      line(g, o.pts, k);
+    }
+    return g.getImageData(0, 0, N, N).data;
+  };
+  const fr = mask(frameSeat(), 0, 1.5), tr = mask(X, 1, 10);
+  let n = 0, hit = 0;
+  for (let i = 3; i < fr.length; i += 4) if (fr[i] > 100) { n++; if (tr[i] > 100) hit++; }
+  return n ? Math.round((100 * hit) / n) : 0;
+}
+function vmFits() {
+  const key = [DR.rd, DR.L.a.ids.length, DR.L.b.ids.length, DR.L.a.data.size, DR.L.b.data.size].join();
+  if (!DR.fit || DR.fit.k !== key) DR.fit = { k: key, v: [vmFit('a'), vmFit('b')] };
+  return DR.fit.v;
+}
+// everyone's stars this round, mine included
+function vmVotes() {
+  const h = DR.hold || holders(), out = [{ n: me.n, X: DR.seat, v: DR.vr, me: true }];
+  for (const [id, x] of mates()) {
+    const p = x.p;
+    if (p.rd !== DR.rd || !Array.isArray(p.vr)) continue;
+    out.push({ n: nameOf(p), X: h.a && h.a.id === id ? 'a' : h.b && h.b.id === id ? 'b' : '', v: [0, 1].map(k => clampInt(p.vr[k], 0, 5)) });
+  }
+  return out;
+}
+function vmResult() {
+  const votes = vmVotes(), seated = votes.filter(r => r.X), fit = vmFits();
+  const done = seated.length > 0 && seated.every(r => r.v[0] && r.v[1]);
+  const avgOf = (rs, k) => (rs.length ? rs.reduce((a, r) => a + r.v[k], 0) / rs.length : null);
+  const pics = [0, 1].map(k => {
+    const own = k ? 'b' : 'a', got = votes.filter(r => r.v[k]), self = got.find(r => r.X === own), rest = avgOf(got.filter(r => r.X !== own), k);
+    const quip = self && rest != null ? (self.v[k] - rest >= 2 ? 'Tự tin hơi lố' : rest - self.v[k] >= 2 ? 'Khiêm tốn quá' : '') : '';
+    return { avg: avgOf(got, k) || 0, fit: fit[k], quip, who: got.map(r => `${r.n} ${r.X === own ? 'tự chấm' : 'chấm'} ${r.v[k]}★`).join(' · ') };
+  });
+  let win = -1, byFit = false;
+  if (done) {
+    const d = pics[0].avg - pics[1].avg;
+    if (Math.abs(d) > 1e-6) win = d > 0 ? 0 : 1;
+    else if (pics[0].fit !== pics[1].fit) { win = pics[0].fit > pics[1].fit ? 0 : 1; byFit = true; }
+  }
+  return { done, pics, win, byFit, wait: seated.filter(r => !(r.v[0] && r.v[1])).map(r => (r.me ? 'bạn' : r.n)) };
+}
+function vmResultText(R) {
+  const [a, b] = R.pics;
+  return R.win < 0 ? `Hoà! Hai tranh cùng ★${stars(a.avg)}, máy chấm cũng không tách được.`
+    : `Tranh ${R.win + 1} thắng${R.byFit ? ' nhờ máy chấm (đồ khớp khung hơn)' : ''}: ★${stars(R.pics[R.win].avg)} so với ★${stars(R.pics[1 - R.win].avg)}.`;
+}
+function renderVotes() {
+  const R = vmResult();
+  if (R.done && DR.vlog !== DR.rd) {
+    DR.vlog = DR.rd;
+    log(`Chấm tranh: Tranh 1 ★${stars(R.pics[0].avg)}, Tranh 2 ★${stars(R.pics[1].avg)}. ${vmResultText(R)}`, 'var(--vm)');
+  }
+  $('#vmshow').querySelectorAll('figure').forEach((f, i) => {
+    if (i === 1) return;
+    const k = i ? 1 : 0, q = R.pics[k], v = f.querySelector('.vote') || f.appendChild(el('div', 'vote'));
+    const key = JSON.stringify([R.done, DR.vr[k], q.avg, q.who, q.fit, R.win]);
+    if (v._k === key) return;
+    v._k = key;
+    const b = f.querySelector('figcaption b'); b.querySelector('.vwin')?.remove();
+    if (R.done && R.win === k) b.append(el('span', 'vwin', 'Thắng'));
+    if (!R.done) {
+      const row = el('div', 'stars');
+      row.dataset.k = k;
+      for (let n = 1; n <= 5; n++) { const s = el('button', '', '★'); s.type = 'button'; s.dataset.s = n; s.title = s.ariaLabel = `${n} sao cho Tranh ${k + 1}`; s.setAttribute('aria-pressed', String(n <= DR.vr[k])); row.append(s); }
+      return v.replaceChildren(row, el('div', '', DR.vr[k] ? `Bạn chấm ${DR.vr[k]}★ · đổi được tới khi lộ điểm` : 'Bạn chưa chấm tranh này'));
+    }
+    const sc = el('div', 'vscore', '★ ' + stars(q.avg)); sc.append(el('small', '', pickV(VERDICT, q.avg)));
+    const out = [sc, el('div', '', q.who)];
+    if (q.quip) out.push(el('div', 'vquip', q.quip));
+    out.push(el('div', '', `Máy chấm: đồ khớp khung ${q.fit}% · ${pickV(FITV, q.fit)}`));
+    v.replaceChildren(...out);
+  });
+}
+// the three pictures side by side in one image, for saving
+function vmSheet() {
+  const R = vmResult(), P = 640, G = 28, T = 70, C = R.done ? 118 : 64, W = P * 3 + G * 4, c = document.createElement('canvas');
+  c.width = W; c.height = T + P + C;
+  const g = ctxOf(c);
+  g.fillStyle = '#f2efe6'; g.fillRect(0, 0, W, c.height);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#222'; g.font = '600 28px system-ui, sans-serif'; g.fillText(`Vẽ mù · ${DR.idea}`, W / 2, T / 2 + 4);
+  vmPics().forEach((q, k) => {
+    const x = G + k * (P + G);
+    g.fillStyle = PAPER; g.fillRect(x, T, P, P);
+    for (const s of q.L) if (s.width) g.drawImage(s, x, T, P, P);
+    g.fillStyle = '#222'; g.font = '600 22px system-ui, sans-serif'; g.fillText(q.t, x + P / 2, T + P + 22);
+    g.fillStyle = '#666'; g.font = '18px system-ui, sans-serif'; g.fillText(q.s, x + P / 2, T + P + 47);
+    if (!R.done || k === 1) return;
+    const r = R.pics[k ? 1 : 0];
+    g.fillStyle = '#b7791f'; g.font = '700 22px system-ui, sans-serif';
+    g.fillText(`★ ${stars(r.avg)} · ${pickV(VERDICT, r.avg)}${R.win === (k ? 1 : 0) ? ' · Thắng' : ''}`, x + P / 2, T + P + 78);
+    g.fillStyle = '#666'; g.font = '16px system-ui, sans-serif'; g.fillText(`Máy chấm: đồ khớp khung ${r.fit}%`, x + P / 2, T + P + 104);
+  });
+  return c;
 }
 // a stroke still being drawn; an eraser shows as paper until it is done
 function livePaint(g, o, X, id) {
@@ -1745,9 +1998,11 @@ function fitDraw(force) {
   const size = Math.floor(Math.max(240, phone ? W : Math.min(W, H, 900)));
   ds.style.setProperty('--dw', size + 'px');
   const px = Math.round(size * Math.min(2, Math.max(1, devicePixelRatio || 1)));
+  // the pictures at the end of a blind round follow their own size
+  if (DR.l === 'vm' && vmPhase() === 3) drawDirty();
   if (!force && cv.width === px) return;
   cv.width = cv.height = px;
-  for (const X of ['a', 'b']) DR.L[X].cv.width = DR.L[X].cv.height = px;
+  for (const X of ['a', 'b']) for (const c of DR.l === 'vm' ? DR.L[X].pc : [DR.L[X].cv]) c.width = c.height = px;
   redrawLayer('a'); redrawLayer('b'); composeDraw();
 }
 
@@ -1757,7 +2012,7 @@ function saveDraw() {
   if (!DR) return;
   const all = store.get('ks-draw-v1') || {};
   const lay = X => { const Ly = DR.L[X], ids = Ly.ids.filter(id => Ly.data.get(id)); return { hi: Ly.hi, ids, d: ids.map(id => Ly.data.get(id)) }; };
-  all[DR.code] = { rd: DR.rd, seat: DR.seat, jt: DR.jt, u: uid, a: lay('a'), b: lay('b'), at: Date.now() };
+  all[DR.code] = { rd: DR.rd, seat: DR.seat, jt: DR.jt, u: uid, a: lay('a'), b: lay('b'), sub: DR.l === 'vm' ? DR.sub : undefined, vr: DR.l === 'vm' ? DR.vr : undefined, at: Date.now() };
   Object.keys(all).sort((x, y) => (all[y].at || 0) - (all[x].at || 0)).slice(6).forEach(k => delete all[k]);
   store.set('ks-draw-v1', all);
 }
@@ -1775,30 +2030,33 @@ function restoreDraw(sv) {
     });
     Ly.hi = Math.max(Number.isInteger(s.hi) ? s.hi : -1, Ly.ids.length ? Ly.ids[Ly.ids.length - 1] : -1);
   }
+  if (DR.l === 'vm' && sv.sub && typeof sv.sub === 'object') mergeSub([sv.sub.a, sv.sub.b]);
+  if (DR.l === 'vm' && Array.isArray(sv.vr)) DR.vr = [0, 1].map(k => clampInt(sv.vr[k], 0, 5));
   // the seat comes back only in the same tab, so a second tab does not fight the first for it
   if ((sv.seat === 'a' || sv.seat === 'b') && sv.u === uid && Number.isFinite(sv.jt)) { DR.seat = sv.seat; DR.jt = sv.jt; }
 }
 // the idea and the two styles come from the room code and the round, so everyone gets the same
 function setRound(rd) {
   DR.rd = rd;
-  const R = mul32(DR.num * 7919 + rd * 104729 + (DR.l === 'vt' ? 17 : 0)), pick = a => a[Math.floor(R() * a.length)];
+  const R = mul32(DR.num * 7919 + rd * 104729 + (DR.l === 'vt' ? 17 : DR.l === 'vm' ? 31 : 0)), pick = a => a[Math.floor(R() * a.length)];
   R(); DR.idea = pick(IDEA_A) + ' ' + pick(IDEA_B);
   if (DR.l === 'vd') { const a = pick(VD_STYLES); let b = pick(VD_STYLES); while (b === a) b = pick(VD_STYLES); DR.st = { a, b }; }
-  else DR.st = { a: 'but', b: 'co' };
+  else DR.st = { a: 'but', b: DR.l === 'vm' ? 'but' : 'co' };
 }
 function newDrawRound(rd, by) {
   setRound(rd);
-  for (const X of ['a', 'b']) { const Ly = DR.L[X]; Ly.ids = []; Ly.data.clear(); Ly.ops.clear(); Ly.hi = -1; Ly.cur = null; }
-  DR.fc = new Map(); DR.fm = null; DR.drawing = null; DR.col = 0;
+  for (const X of ['a', 'b']) { const Ly = DR.L[X]; Ly.ids = []; Ly.data.clear(); Ly.ops.clear(); Ly.hi = -1; Ly.cur = null; Ly.wsig = ''; }
+  DR.fc = new Map(); DR.fm = null; DR.drawing = null; DR.col = 0; DR.sub = noSub(); DR.ph = 0; DR.vr = [0, 0];
   if (DR.tool === 'f' && !(DR.l === 'vt' && DR.seat === 'b')) DR.tool = 'p';
   redrawLayer('a'); redrawLayer('b'); drawDirty();
   log(by ? `${by} đổi đề vẽ: ${DR.idea}` : `Đề vẽ mới: ${DR.idea}`, 'var(--combo)');
+  if (DR.l === 'vm') log(`Ván này ${vmName(frameSeat())} (${seatName('vm', frameSeat())}) vẽ khung`, 'var(--vm)');
   saveDraw();
 }
 async function nextIdea() {
   if (!DR) return;
-  const code = DR.code;
-  if ((DR.L.a.ids.length || DR.L.b.ids.length) && !(await ask('Đổi đề vẽ?', 'Tranh đang vẽ của cả nhóm sẽ được xoá để vẽ đề mới.', 'Đổi đề'))) return;
+  const code = DR.code, end = DR.l === 'vm' && vmPhase() === 3;
+  if ((DR.L.a.ids.length || DR.L.b.ids.length) && !(await (end ? ask('Ván mới?', 'Tranh ván này sẽ được xoá cho cả nhóm. Muốn giữ thì bấm Tải ảnh trước.', 'Ván mới') : ask('Đổi đề vẽ?', 'Tranh đang vẽ của cả nhóm sẽ được xoá để vẽ đề mới.', 'Đổi đề')))) return;
   if (!DR || DR.code !== code) return;
   newDrawRound(DR.rd + 1); publish(true); renderDraw();
 }
@@ -1820,7 +2078,7 @@ function takeSeat(X, quiet) {
   Ly.cur = null;
   DR.seat = X; DR.jt = Math.max(Date.now(), ...mates().map(([, x]) => (Number.isFinite(x.p.jt) ? x.p.jt + 1 : 0)));
   DR.drawing = null; DR.col = 0; DR.size = 1; DR.tool = 'p';
-  if (!quiet) { log(`Bạn vẽ ${seatName(DR.l, X)} (${STY[DR.st[X]].nm})`); toast(`Bạn vẽ ${seatName(DR.l, X)} với ${STY[DR.st[X]].nm}`); }
+  if (!quiet) { log(`Bạn vẽ ${seatName(DR.l, X)}${seatSty(X)}`); toast(DR.l === 'vm' ? `Bạn vẽ ${seatName(DR.l, X)}` : `Bạn vẽ ${seatName(DR.l, X)} với ${STY[DR.st[X]].nm}`); }
   saveDraw(); publish(true); renderDraw();
 }
 function autoClaim() {
@@ -1842,7 +2100,7 @@ function loadDraw(code) {
   leaveDraw();
   P = null; S = null; generating = '';
   const l = levelOf(code);
-  DR = { code, l, num: parseInt(code.split('-')[1], 10), at: Date.now(), readyAt: 0, rd: 0, seat: '', jt: 0, tool: 'p', col: 0, size: 1, pt: null, curAt: 0, ptAt: 0, tail: -1, tailAt: 0, hold: { a: null, b: null }, ps: new Map(), fc: new Map(), fm: null, fmc: null, drawing: null, claimT: 0, L: { a: newLayer(), b: newLayer() } };
+  DR = { code, l, num: parseInt(code.split('-')[1], 10), at: Date.now(), readyAt: 0, rd: 0, sub: noSub(), ph: null, vr: [0, 0], seat: '', jt: 0, tool: 'p', col: 0, size: 1, pt: null, curAt: 0, ptAt: 0, tail: -1, tailAt: 0, hold: { a: null, b: null }, ps: new Map(), fc: new Map(), fm: null, fmc: null, drawing: null, claimT: 0, L: { a: newLayer(), b: newLayer() } };
   restoreDraw((store.get('ks-draw-v1') || {})[code]);
   setRound(DR.rd);
   inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; liveCombo = new Map();
@@ -1858,7 +2116,7 @@ function loadDraw(code) {
 }
 function leaveDraw() {
   if (!DR) return;
-  saveDraw(); clearTimeout(DR.claimT); clearTimeout(fillT); clearTimeout(catchT); catchT = 0;
+  saveDraw(); clearTimeout(DR.claimT); clearTimeout(fillT); fillQ.clear(); clearTimeout(catchT); catchT = 0;
   DR = null;
   B.remove('drawing'); $('#dstage').hidden = true;
   for (const d of curEls.values()) d.remove();
@@ -1878,6 +2136,7 @@ cv.addEventListener('pointerdown', e => {
     if (!X) return toast('Hai chỗ vẽ đã có người: bạn đang xem. Có chỗ trống thì bấm vào chỗ đó phía trên khung.');
     takeSeat(X);
   }
+  if (DR.l === 'vm' && myPart() < 0) { const m = vmMsg(); return toast(m ? m[0] : 'Chưa tới lượt bạn vẽ'); }
   const p = toUnits(e);
   if (!inMine(p)) return toast(`Bạn vẽ ${seatName(DR.l, DR.seat)} nhé`);
   if (DR.tool === 'f') return commitOp('f' + B36[DR.col] + '0' + enc(p[0]) + enc(p[1]));
@@ -1899,9 +2158,10 @@ cv.addEventListener('pointermove', e => {
       if (d.pts.length >= MAXPTS) { endStroke(); DR.drawing = newStroke(d.pid, p); }
     }
     drawDirty();
-    if (mates().length && now - DR.curAt > 140) { DR.curAt = now; publish(); }
+    if (DR.l !== 'vm' && mates().length && now - DR.curAt > 140) { DR.curAt = now; publish(); }
   }
-  if (DR.seat && mates().length && now - DR.ptAt > 120) { DR.ptAt = now; DR.pt = toUnits(e); publish(); }
+  // blind drawing shares no pointer and no stroke in progress
+  if (DR.seat && DR.l !== 'vm' && mates().length && now - DR.ptAt > 120) { DR.ptAt = now; DR.pt = toUnits(e); publish(); }
 });
 ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, e => { if (DR && DR.drawing && e.pointerId === DR.drawing.pid) endStroke(); }));
 cv.addEventListener('pointerleave', () => { if (DR && DR.pt && !DR.drawing) { DR.pt = null; publish(); } });
@@ -1912,7 +2172,7 @@ function endStroke() {
   commitOp(encOp(d.o));
 }
 function commitOp(s) {
-  if (!DR || !DR.seat) return;
+  if (!DR || !DR.seat || (DR.l === 'vm' && myPart() < 0)) return;
   const X = DR.seat, Ly = DR.L[X], o = parseOp(s);
   if (!o) return;
   if (Ly.ids.length >= MAXOPS) return toast('Tranh đã quá nhiều nét: xoá bớt hoặc đổi đề nhé');
@@ -1921,35 +2181,74 @@ function commitOp(s) {
   paintMore(X);
   DR.tail = id; DR.tailAt = Date.now();
   drawDirty(); saveDrawSoon(); publish(true);
-  if (Ly.ids.length === 1) renderTools();
+  if (Ly.ids.length === 1 || DR.l === 'vm') renderTools();
 }
 function undoDraw() {
   if (!DR || !DR.seat || DR.drawing) return;
-  const X = DR.seat, Ly = DR.L[X], id = Ly.ids.pop();
-  if (id === undefined) return toast('Chưa có nét nào để hoàn tác');
-  Ly.data.delete(id); Ly.ops.delete(id); DR.fc.delete(id);
+  const X = DR.seat, Ly = DR.L[X], id = Ly.ids[Ly.ids.length - 1];
+  if (id === undefined || id <= editFloor(X)) return toast('Chưa có nét nào để hoàn tác');
+  Ly.ids.pop(); Ly.data.delete(id); Ly.ops.delete(id); DR.fc.delete(X + id);
   redrawLayer(X); drawDirty(); saveDrawSoon(); publish(true); renderTools();
 }
 async function clearDraw() {
-  if (!DR || !DR.seat || !DR.L[DR.seat].ids.length) return;
-  const code = DR.code;
-  if (!(await ask(`Xoá hết phần ${seatName(DR.l, DR.seat)}?`, 'Mọi nét bạn đã vẽ sẽ bị xoá trên khung của cả nhóm.', 'Xoá hết'))) return;
-  if (!DR || DR.code !== code || !DR.seat) return;
-  const Ly = DR.L[DR.seat];
-  Ly.ids = []; Ly.data.clear(); Ly.ops.clear(); DR.fc = new Map();
-  redrawLayer(DR.seat); drawDirty();
-  log(`Bạn xoá hết phần ${seatName(DR.l, DR.seat)}`);
+  if (!DR || !DR.seat) return;
+  const code = DR.code, X = DR.seat, lo = editFloor(X), part = myPart();
+  if (!DR.L[X].ids.some(id => id > lo)) return;
+  const what = DR.l === 'vm' ? ['khung', 'phần đồ khung và chi tiết', 'màu'][part] : `phần ${seatName(DR.l, X)}`;
+  if (!(await ask(`Xoá hết ${what}?`, DR.l === 'vm' ? 'Mọi nét bạn vẽ ở bước này sẽ bị xoá.' : 'Mọi nét bạn đã vẽ sẽ bị xoá trên khung của cả nhóm.', 'Xoá hết'))) return;
+  if (!DR || DR.code !== code || DR.seat !== X || myPart() !== part) return;
+  const Ly = DR.L[X];
+  Ly.ids = Ly.ids.filter(id => id <= lo);
+  for (const id of [...Ly.data.keys()]) if (id > lo) { Ly.data.delete(id); Ly.ops.delete(id); }
+  DR.fc = new Map();
+  redrawLayer(X); drawDirty();
+  log(`Bạn xoá hết ${what}`);
   saveDraw(); publish(true); renderTools();
+}
+// blind drawing: hand in the part I am drawing; nothing in it can change after that
+async function submitPart() {
+  const part = myPart();
+  if (part < 0) return;
+  if (DR.drawing) endStroke();
+  const code = DR.code, rd = DR.rd, X = DR.seat, Ly = DR.L[X], what = ['khung', 'tranh', 'màu'][part];
+  const empty = !Ly.ids.some(id => id > partFloor(X, part));
+  if (!(await ask(`Nộp ${what}?`, (empty ? 'Bạn chưa vẽ gì ở bước này. ' : '') + 'Nộp rồi thì không sửa được nữa.', `Nộp ${what}`))) return;
+  if (!DR || DR.code !== code || DR.rd !== rd || DR.seat !== X || myPart() !== part) return;
+  DR.sub[X][part] = Ly.hi;
+  log(`Bạn đã nộp ${what}`, 'var(--vm)');
+  saveDraw(); publish(true); renderDraw();
+}
+// what others know of who handed in what; a hand-in never goes back within a round
+function mergeSub(v, by) {
+  let ch = false;
+  ['a', 'b'].forEach((X, j) => {
+    const s = Array.isArray(v) ? v[j] : null;
+    if (!Array.isArray(s)) return;
+    for (let k = 0; k < 3; k++) if (DR.sub[X][k] == null && Number.isInteger(s[k]) && s[k] >= -1 && s[k] < 1e6) {
+      DR.sub[X][k] = s[k]; ch = true;
+      if (by && X !== DR.seat) log(`${vmName(X)} đã nộp ${['khung', 'tranh', 'màu'][k]}`, 'var(--vm)');
+    }
+  });
+  return ch;
+}
+// a new step: say what happens now, and start it with the pen
+function vmStep(ph) {
+  const X = DR.seat, t = ph === 1 ? 'Khung đã nộp. Bước 2: cả hai đồ lại khung và thêm chi tiết, không thấy của nhau'
+    : ph === 2 ? `Cả hai đã nộp tranh. Bước 3: ${X ? `bạn tô màu ${seatName('vm', other(X))} của ${vmName(other(X))}` : 'đổi tranh cho nhau để tô màu'}`
+    : 'Xong ván! Khung gốc ở giữa, hai bên là hai tranh';
+  log(t, 'var(--vm)'); toast(t);
 }
 // inside claude.ai a page cannot download by itself: the viewer confirms the save through the downloads capability
 let dlNs = null;
 function savePng() {
   if (!DR) return;
-  composeDraw();
-  const name = DR.code + '.png';
+  let c = cv;
+  if (DR.l === 'vm') { if (vmPhase() < 3) return toast('Cả hai nộp màu xong mới tải tranh được'); c = vmSheet(); }
+  else composeDraw();
+  const name = DR.code + (DR.l === 'vm' ? '-' + (DR.rd + 1) : '') + '.png';
   if (dlNs) {
     let bytes;
-    try { const bin = atob(cv.toDataURL('image/png').split(',')[1]); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); } catch (e) { return toast('Không tải được ảnh ở đây'); }
+    try { const bin = atob(c.toDataURL('image/png').split(',')[1]); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); } catch (e) { return toast('Không tải được ảnh ở đây'); }
     dlNs.save({ filename: name, data: bytes }).then(() => toast('Đã tải tranh ' + name), e => {
       const c = e && e.code;
       toast(c === 'declined' ? 'Đã huỷ tải tranh' : c === 'rate_limited' ? 'Đang có một hộp thoại tải, thử lại sau nhé' : c === 'host_unavailable' ? 'Ứng dụng này không lưu được tệp: mở trang trong trình duyệt để tải tranh' : 'Không tải được ảnh ở đây');
@@ -1957,7 +2256,7 @@ function savePng() {
     return;
   }
   try {
-    cv.toBlob(b => {
+    c.toBlob(b => {
       if (!b) return toast('Không tải được ảnh ở đây');
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -1973,7 +2272,9 @@ const IC = {
   fill: '<path d="M2.5 8 8 2.5 13.5 8 8 13.5z"/><path d="M2.5 8h11"/>',
   undo: '<path d="M6 10 2.5 6.5 6 3"/><path d="M2.5 6.5h7a4 4 0 0 1 0 8H8"/>',
   trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 9h5.6l.7-9"/>',
-  dl: '<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>'
+  dl: '<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/>',
+  ok: '<path d="m3 8.5 3.2 3.2L13 5"/>',
+  next: '<path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5v3h-3"/>'
 };
 function toolBtn(data, label, ic, on) {
   const b = el('button', 'tool'); b.type = 'button';
@@ -1982,24 +2283,8 @@ function toolBtn(data, label, ic, on) {
   b.innerHTML = `<svg class="i" viewBox="0 0 16 16">${IC[ic]}</svg>`; b.append(label);
   return b;
 }
-function renderTools() {
-  if (!DR) return;
-  const X = DR.seat, box = $('#dtools'), canFill = DR.l === 'vt' && X === 'b', has = !!X && DR.L[X].ids.length > 0;
-  const h = DR.hold || { a: null, b: null };
-  const key = JSON.stringify([X, X && DR.st[X], DR.tool, DR.col, DR.size, has, !!(h.a && h.b)]);
-  if (box._k === key) return;
-  box._k = key;
-  if (!X) {
-    const r = el('div', 'drow'); r.append(toolBtn({ a: 'png' }, 'Tải ảnh', 'dl'));
-    box.replaceChildren(el('p', 'dnote', h.a && h.b ? 'Bạn đang xem hai người vẽ và chat được. Khi có chỗ trống, bấm vào chỗ đó phía trên khung để vẽ.' : 'Bấm vào chỗ trống phía trên khung để vào vẽ.'), r);
-    return fitDraw();
-  }
-  const st = STY[DR.st[X]], r1 = el('div', 'drow'), r2 = el('div', 'drow');
-  r1.append(toolBtn({ t: 'p' }, 'Bút', 'pen', DR.tool === 'p'), toolBtn({ t: 'e' }, 'Tẩy', 'er', DR.tool === 'e'));
-  if (canFill) r1.append(toolBtn({ t: 'f' }, 'Xô sơn', 'fill', DR.tool === 'f'));
-  const un = toolBtn({ a: 'undo' }, 'Hoàn tác', 'undo'), cl = toolBtn({ a: 'clear' }, 'Xoá hết', 'trash');
-  un.disabled = cl.disabled = !has;
-  r1.append(un, cl, toolBtn({ a: 'png' }, 'Tải ảnh', 'dl'));
+function swatches(st) {
+  const r2 = el('div', 'drow');
   st.pal.forEach((c, i) => {
     const b = el('button', 'swc'); b.type = 'button'; b.dataset.c = i; b.style.background = c;
     b.title = b.ariaLabel = 'Màu ' + (i + 1); b.setAttribute('aria-pressed', String(DR.tool !== 'e' && DR.col === i));
@@ -2011,12 +2296,61 @@ function renderTools() {
     b.title = b.ariaLabel = 'Cỡ ' + ['nhỏ', 'vừa', 'lớn'][z]; b.setAttribute('aria-pressed', String(DR.size === z));
     i.style.width = i.style.height = [5, 9, 15][z] + 'px'; b.append(i); r2.append(b);
   });
-  box.replaceChildren(r1, r2);
+  return r2;
+}
+function renderVmTools() {
+  const X = DR.seat, box = $('#dtools'), ph = vmPhase(), part = myPart(), F = frameSeat(), h = DR.hold || holders();
+  const has = part >= 0 && DR.L[X].ids.some(id => id > partFloor(X, part));
+  const RS = ph === 3 ? vmResult() : null, end = RS ? (RS.done ? vmResultText(RS) : `Chấm tranh: mỗi người chấm cả hai tranh, cả tranh của mình. Chấm xong hết mới lộ điểm.${RS.wait.length ? ' Còn chờ: ' + RS.wait.join(', ') + '.' : ''}`) : '';
+  const key = JSON.stringify(['vm', X, ph, part, DR.tool, DR.col, DR.size, has, vmName('a'), vmName('b'), !!(h.a && h.b), end]);
+  if (box._k === key) return;
+  box._k = key;
+  const O = X ? vmName(other(X)) : '';
+  const step = el('p', 'vmstep', [
+    X === F ? 'Bước 1/3 · Vẽ khung ngoài của đề thôi, đừng vẽ chi tiết. Bạn nộp xong người kia mới thấy.' : `Bước 1/3 · ${vmName(F)} đang vẽ khung ngoài. Nộp xong thì cả hai đồ lại khung đó.`,
+    part === 1 ? 'Bước 2/3 · Đồ theo khung mờ rồi thêm chi tiết. Vẽ mù: hai người nộp xong mới thấy của nhau.' : X ? `Bước 2/3 · Bạn đã nộp, đang chờ ${O} nộp tranh.` : 'Bước 2/3 · Hai người đang đồ khung và thêm chi tiết.',
+    part === 2 ? `Bước 3/3 · Tô màu tranh của ${O}. Xô sơn tô kín vùng trong nét.` : X ? `Bước 3/3 · Bạn đã nộp màu, đang chờ ${O} tô xong.` : 'Bước 3/3 · Hai người đang tô màu tranh của nhau.',
+    end][ph]);
+  const rows = [step];
+  if (ph === 3) {
+    const r = el('div', 'drow'), nx = toolBtn({ a: 'next' }, 'Ván mới', 'next');
+    nx.classList.add('pri'); r.append(toolBtn({ a: 'png' }, 'Tải ảnh', 'dl'), nx); rows.push(r);
+  } else if (part >= 0) {
+    const r1 = el('div', 'drow'), un = toolBtn({ a: 'undo' }, 'Hoàn tác', 'undo'), cl = toolBtn({ a: 'clear' }, 'Xoá hết', 'trash'), go = toolBtn({ a: 'submit' }, ['Nộp khung', 'Nộp tranh', 'Nộp màu'][part], 'ok');
+    un.disabled = cl.disabled = !has; go.classList.add('pri');
+    r1.append(toolBtn({ t: 'p' }, part === 2 ? 'Cọ' : 'Bút', 'pen', DR.tool === 'p'), toolBtn({ t: 'e' }, 'Tẩy', 'er', DR.tool === 'e'));
+    if (part === 2) r1.append(toolBtn({ t: 'f' }, 'Xô sơn', 'fill', DR.tool === 'f'));
+    r1.append(un, cl, go);
+    rows.push(r1, swatches(STY[part === 2 ? 'co' : 'but']));
+  } else if (!X && !(h.a && h.b)) rows.push(el('p', 'dnote', 'Bấm vào chỗ trống phía trên khung để vào vẽ.'));
+  box.replaceChildren(...rows);
+  fitDraw();
+}
+function renderTools() {
+  if (!DR) return;
+  if (DR.l === 'vm') return renderVmTools();
+  const X = DR.seat, box = $('#dtools'), canFill = DR.l === 'vt' && X === 'b', has = !!X && DR.L[X].ids.length > 0;
+  const h = DR.hold || { a: null, b: null };
+  const key = JSON.stringify([X, X && DR.st[X], DR.tool, DR.col, DR.size, has, !!(h.a && h.b)]);
+  if (box._k === key) return;
+  box._k = key;
+  if (!X) {
+    const r = el('div', 'drow'); r.append(toolBtn({ a: 'png' }, 'Tải ảnh', 'dl'));
+    box.replaceChildren(el('p', 'dnote', h.a && h.b ? 'Bạn đang xem hai người vẽ và chat được. Khi có chỗ trống, bấm vào chỗ đó phía trên khung để vẽ.' : 'Bấm vào chỗ trống phía trên khung để vào vẽ.'), r);
+    return fitDraw();
+  }
+  const st = STY[DR.st[X]], r1 = el('div', 'drow');
+  r1.append(toolBtn({ t: 'p' }, 'Bút', 'pen', DR.tool === 'p'), toolBtn({ t: 'e' }, 'Tẩy', 'er', DR.tool === 'e'));
+  if (canFill) r1.append(toolBtn({ t: 'f' }, 'Xô sơn', 'fill', DR.tool === 'f'));
+  const un = toolBtn({ a: 'undo' }, 'Hoàn tác', 'undo'), cl = toolBtn({ a: 'clear' }, 'Xoá hết', 'trash');
+  un.disabled = cl.disabled = !has;
+  r1.append(un, cl, toolBtn({ a: 'png' }, 'Tải ảnh', 'dl'));
+  box.replaceChildren(r1, swatches(st));
   fitDraw();
 }
 function renderCursors() {
   const box = $('#curs'), seen = new Set();
-  for (const [id, x] of mates()) {
+  if (DR.l !== 'vm') for (const [id, x] of mates()) {
     const pt = x.p.pt;
     if (!Array.isArray(pt) || pt.length !== 2 || !pt.every(v => Number.isInteger(v) && v >= 0 && v < U)) continue;
     seen.add(id);
@@ -2035,11 +2369,17 @@ function renderDraw() {
   $('#crumbs').replaceChildren(el('span', '', 'killer-sudoku'), el('span', '', '›'), el('span', '', 've-chung'), el('span', '', '›'), el('b', '', DR.code + '.ve'));
   $('#cmdText').textContent = `killer-sudoku — ${DR.code}`;
   $('#stCodeText').textContent = DR.code;
-  $('#stDrawText').textContent = l === 'vd' ? `Vẽ đôi · ${STY[DR.st.a].nm} | ${STY[DR.st.b].nm}` : 'Vẽ và tô';
+  const vm = l === 'vm', ph = vm ? vmPhase() : 0;
+  // blind drawing: a new step starts with the pen, and is announced unless the room just opened
+  if (vm && DR.ph !== ph) {
+    if (DR.ph != null) vmStep(ph);
+    DR.ph = ph; DR.tool = 'p'; DR.col = 0; DR.size = 1;
+  }
+  $('#stDrawText').textContent = l === 'vd' ? `Vẽ đôi · ${STY[DR.st.a].nm} | ${STY[DR.st.b].nm}` : vm ? `Vẽ mù · ${['bước 1/3: vẽ khung', 'bước 2/3: đồ khung', 'bước 3/3: tô màu', 'xem tranh'][ph]}` : 'Vẽ và tô';
   $('#ideaText').textContent = DR.idea;
   document.querySelectorAll('#levels .row').forEach(b => b.classList.remove('on'));
   document.querySelectorAll('#draws .row').forEach(b => b.classList.toggle('on', b.dataset.l === l));
-  const se = $('#seats'), sk = JSON.stringify(['a', 'b'].map(Y => (h[Y] ? [h[Y].n, h[Y].c, !!h[Y].me] : 0)).concat(DR.st.a, DR.st.b, l));
+  const se = $('#seats'), sk = JSON.stringify(['a', 'b'].map(Y => (h[Y] ? [h[Y].n, h[Y].c, !!h[Y].me] : 0)).concat(DR.st.a, DR.st.b, l, vm ? ['a', 'b'].map(vmStatus) : 0));
   if (se._k !== sk) {
     se._k = sk;
     se.replaceChildren(...['a', 'b'].map(Y => {
@@ -2047,28 +2387,33 @@ function renderDraw() {
       b.type = 'button'; b.dataset.s = Y;
       if (o) { const av = el('span', 'av', (o.n.charAt(0) || '?').toUpperCase()); av.style.background = COLORS[o.c]; b.append(av, el('span', 'nm', o.n + (o.me ? ' (bạn)' : ''))); }
       else b.append(el('span', 'nm', 'Trống · bấm để vẽ'));
-      b.append(el('span', 'st', `${seatLabel(l, Y)} · ${STY[DR.st[Y]].nm}`));
+      b.append(el('span', 'st', `${seatLabel(l, Y)} · ${vm ? vmStatus(Y) : STY[DR.st[Y]].nm}`));
       b.title = o ? `${o.n} vẽ ${seatName(l, Y)}` : `Bấm để vẽ ${seatName(l, Y)}`;
       return b;
     }));
   }
-  cvbox.classList.toggle('view', !DR.seat);
+  cvbox.classList.toggle('view', !DR.seat || (vm && myPart() < 0));
+  const msg = vm ? vmMsg() : null, mEl = $('#cvmsg');
+  mEl.hidden = !msg;
+  if (msg) { mEl.textContent = msg[0]; mEl.classList.toggle('top', !msg[1]); }
+  cvbox.hidden = vm && ph === 3; $('#vmshow').hidden = !(vm && ph === 3);
   renderTools(); renderCursors(); renderLive(); drawDirty();
 }
 function renderDrawPeople(ms) {
   const h = DR.hold || holders(), pe = $('#people');
   const rows = [{ n: me.n, c: me.c, me: true, X: h.a && h.a.me ? 'a' : h.b && h.b.me ? 'b' : '' }].concat(ms.map(([id, x]) => ({ n: nameOf(x.p), c: colorOf(x.p), X: h.a && h.a.id === id ? 'a' : h.b && h.b.id === id ? 'b' : '' })));
-  const key = JSON.stringify(rows.map(r => [r.n, r.c, r.X, !!r.me]).concat(DR.l, DR.st.a, DR.st.b));
+  const vm = DR.l === 'vm', key = JSON.stringify(rows.map(r => [r.n, r.c, r.X, !!r.me, vm && r.X ? vmStatus(r.X) : 0]).concat(DR.l, DR.st.a, DR.st.b));
   if (pe._k !== key) {
     pe._k = key;
     pe.replaceChildren(...rows.map(r => {
       const row = el('div', 'pp'), av = el('span', 'av', (r.n.charAt(0) || '?').toUpperCase()); av.style.background = COLORS[r.c];
       const tx = el('span', 'nm', r.n + (r.me ? ' (bạn)' : ''));
-      tx.append(el('span', 'sub', r.X ? `${seatLabel(DR.l, r.X)} · ${STY[DR.st[r.X]].nm}` : 'Đang xem'));
+      tx.append(el('span', 'sub', r.X ? `${seatLabel(DR.l, r.X)} · ${vm ? vmStatus(r.X) : STY[DR.st[r.X]].nm}` : 'Đang xem'));
       row.append(av, tx); return row;
     }));
   }
-  $('#rankNote').textContent = `Người vào trước vẽ ${seatName(DR.l, 'a')}, người sau vẽ ${seatName(DR.l, 'b')}. Ai vào thêm thì xem và chat; khi có chỗ trống, bấm vào chỗ đó phía trên khung để vẽ.`;
+  $('#rankNote').textContent = vm ? 'Vẽ mù: mỗi ván một người vẽ khung ngoài, hai người thay phiên. Rồi cả hai đồ lại khung và thêm chi tiết mà không thấy của nhau; nộp xong thì đổi tranh để tô màu. Cả hai nộp màu xong mới xem được hai tranh, khung gốc ở giữa. Ai vào thêm thì xem.'
+    : `Người vào trước vẽ ${seatName(DR.l, 'a')}, người sau vẽ ${seatName(DR.l, 'b')}. Ai vào thêm thì xem và chat; khi có chỗ trống, bấm vào chỗ đó phía trên khung để vẽ.`;
   $('#stRank').hidden = true;
 }
 
@@ -2099,13 +2444,13 @@ function drawPresence() {
   const X = DR.seat, ms = mates();
   // sudoku keys are sent empty: a Claude room keeps keys that are left out
   const p = { bv: BUILD, n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, x: null, L: null, D: null,
-    r: X, rd: DR.rd, jt: X ? DR.jt : 0, pt: X && DR.pt ? DR.pt : null, nd: [needOf('a'), needOf('b')], g: null, ck: null, cur: null };
+    r: X, rd: DR.rd, jt: X ? DR.jt : 0, pt: X && DR.pt && DR.l !== 'vm' ? DR.pt : null, nd: [needOf('a'), needOf('b')], g: null, ck: null, cur: null, vs: DR.l === 'vm' ? [DR.sub.a, DR.sub.b] : null, vr: DR.l === 'vm' ? DR.vr : null };
   if (!X) return p;
   const Ly = DR.L[X];
   p.g = [Ly.hi, rangesOf(Ly.ids)];
   if (!ms.length) return p;
   const lim = room ? 3800 : 14000, size = () => new TextEncoder().encode(JSON.stringify(p)).length;
-  p.cur = DR.drawing ? encOp(DR.drawing.o) : null;
+  p.cur = DR.drawing && DR.l !== 'vm' ? encOp(DR.drawing.o) : null;
   if (size() > lim - 1700) p.cur = null;
   while (p.m && size() > lim - 1700) p.m = p.m.length > 1 ? p.m.slice(1) : null;
   // strokes from the first one any mate lacks; otherwise the newest one for a few seconds
@@ -2133,6 +2478,9 @@ function syncDraw() {
   let top = DR.rd, by = '';
   for (const [, x] of ms) { const rd = x.p.rd; if (Number.isInteger(rd) && rd > top && rd < 1e6) { top = rd; by = nameOf(x.p); } }
   if (top > DR.rd) { newDrawRound(top, by); ch = true; publish(); }
+  // blind drawing: who has handed in what, from anyone in this round (before any stroke is painted, so each lands in its part)
+  if (DR.l === 'vm') for (const [, x] of ms) if (x.p.rd === DR.rd && mergeSub(x.p.vs, true)) { ch = true; publish(); }
+  if (DR.l === 'vm' && vmPhase() === 3) drawDirty();
   // a mate who claimed my seat first keeps it: move to the other seat, or watch
   let h = holders();
   if (DR.seat && !h[DR.seat].me) {
@@ -2156,7 +2504,7 @@ function syncDraw() {
       if (ids.length !== Ly.ids.length || ids.some((v, i) => v !== Ly.ids[i])) {
         // only new strokes on top keep what is painted; an undo or a clear repaints the layer
         const prefix = Ly.pn <= ids.length && Ly.ids.slice(0, Ly.pn).every((v, i) => v === ids[i]), keep = new Set(ids);
-        for (const id of [...Ly.data.keys()]) if (!keep.has(id)) { Ly.data.delete(id); Ly.ops.delete(id); DR.fc.delete(id); }
+        for (const id of [...Ly.data.keys()]) if (!keep.has(id)) { Ly.data.delete(id); Ly.ops.delete(id); DR.fc.delete(X + id); }
         Ly.ids = ids;
         if (prefix) grew = true; else full = true;
       }
@@ -2987,6 +3335,7 @@ let palItems = [], palAt = 0;
 function commands(q) {
   const code = parseCode(q), list = [];
   if (code) list.push({ t: `${isDraw(code) ? 'Vào phòng vẽ' : 'Mở đề'} ${shownCode(code)}`, run: () => openCode(code) });
+  if (DR && myPart() >= 0) list.push({ t: 'Vẽ: nộp phần đang vẽ', run: submitPart });
   if (DR) list.push({ t: 'Vẽ: đổi đề vẽ', run: nextIdea }, { t: 'Vẽ: hoàn tác nét', k: 'Ctrl+Z', run: undoDraw }, { t: 'Vẽ: tải tranh (PNG)', run: savePng });
   Object.keys(DRAWLV).forEach(l => list.push({ t: `Phòng vẽ mới: ${DRAWLV[l].name} (${DRAWLV[l].ds})`, run: () => loadDraw(randomCode(l)) }));
   ['d', 't', 'k', 'c', 'sd', 'st', 'sk', 'sc'].forEach(l => list.push({ t: `Đề mới: ${LV[l].classic ? 'Cổ điển' : 'Killer'} · ${LV[l].short || LV[l].name}`, run: () => loadCode(randomCode(l)) }));
@@ -3035,6 +3384,11 @@ $('#stNote').onclick = toggleNote; $('#stTime').onclick = togglePause; $('#stCod
 $('#newBtn').onclick = () => (DR ? loadDraw(randomCode(DR.l)) : loadCode(randomCode(P ? P.level : 'c')));
 $('#draws').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) loadDraw(randomCode(b.dataset.l)); });
 $('#ideaBtn').onclick = nextIdea;
+$('#vmshow').addEventListener('click', e => {
+  const b = e.target.closest('.stars button'); if (!b || !DR || DR.l !== 'vm' || vmPhase() !== 3 || vmResult().done) return;
+  DR.vr[+b.closest('.stars').dataset.k] = +b.dataset.s;
+  saveDraw(); publish(true); renderDraw();
+});
 $('#seats').addEventListener('click', e => {
   const b = e.target.closest('[data-s]'); if (!b || !DR || DR.seat === b.dataset.s) return;
   if (holders()[b.dataset.s]) return toast('Chỗ này đã có người vẽ');
@@ -3046,6 +3400,8 @@ $('#dtools').addEventListener('click', e => {
   if (d.a === 'undo') return undoDraw();
   if (d.a === 'clear') return clearDraw();
   if (d.a === 'png') return savePng();
+  if (d.a === 'submit') return submitPart();
+  if (d.a === 'next') return nextIdea();
   if (d.t) DR.tool = d.t;
   else if (d.c != null) { DR.col = +d.c; if (DR.tool === 'e') DR.tool = 'p'; }
   else if (d.z != null) DR.size = +d.z;
@@ -3129,7 +3485,7 @@ document.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === 'b') DR.tool = 'p';
     else if (k === 'e') DR.tool = 'e';
-    else if (k === 'f' && DR.l === 'vt' && DR.seat === 'b') DR.tool = 'f';
+    else if (k === 'f' && ((DR.l === 'vt' && DR.seat === 'b') || myPart() === 2)) DR.tool = 'f';
     else if (k === '[') DR.size = Math.max(0, DR.size - 1);
     else if (k === ']') DR.size = Math.min(2, DR.size + 1);
     else return;
