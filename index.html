@@ -150,14 +150,15 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tx{position:absolute;top:0;right:0;z-index:3;display:none;width:0;height:0;border-style:solid;border-width:0 max(8px,calc(var(--cell,40px)*.22)) max(8px,calc(var(--cell,40px)*.22)) 0;border-color:transparent var(--txc,var(--combo)) transparent transparent;pointer-events:none}
 .hastx .tx{display:block}
 /* a cage with a note: a dot in the writer's colour after the cage sum */
-/* drawn cages: an outline in the writer's colour just inside the cells' edges; while drawing, the chosen cells are
-   tinted in my colour and a drag over the board does not scroll the page */
-.grp{fill:none;stroke-linecap:square;opacity:.85}
+/* drawn cages: a thin dashed outline in the writer's colour hugging the cells' edges, outside the cages' own dashed
+   lines and under the sums, so the puzzle's cages stay readable; while drawing, the chosen cells are tinted in my
+   colour and a drag over the board does not scroll the page */
+.grp{fill:none;stroke-linecap:butt;opacity:.8}
 .grp.on,.grp.draft{opacity:1}
 .board.gdraw{touch-action:none}
 .board.gdraw .cell{cursor:cell}
-.cell.gd{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--gdc) 22%,transparent)}
-.cell.gd.peer{box-shadow:inset 0 0 0 2px var(--pc),inset 0 0 0 100vmax color-mix(in srgb,var(--gdc) 22%,transparent)}
+.cell.gd{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--gdc) 18%,transparent)}
+.cell.gd.peer{box-shadow:inset 0 0 0 2px var(--pc),inset 0 0 0 100vmax color-mix(in srgb,var(--gdc) 18%,transparent)}
 .txpop .txv{position:relative}
 .txpop .txv>.bx{position:absolute;top:-2px;right:-4px;width:24px;height:24px;border:0;border-radius:2px;background:none;color:var(--muted);font-size:16px;line-height:1}
 .txpop .txv>.bx:hover{background:var(--hover);color:var(--ink)}
@@ -901,11 +902,11 @@ function drawGrps() {
   let gg = svg.querySelector('.grps');
   if (gg && svg._gk === key) return;
   svg._gk = key;
-  const C = W / 9, q = v => (v * C).toFixed(1), w = Math.max(2, C * 0.05).toFixed(1), w2 = Math.max(3, C * 0.08).toFixed(1);
+  const C = W / 9, q = v => (v * C).toFixed(1), w = Math.max(1.5, C * 0.028).toFixed(1), w2 = Math.max(2, C * 0.042).toFixed(1), dash = `${q(0.13)} ${q(0.07)}`;
   const path = sg => { let d = ''; for (const [y, x1, x2] of sg.H) d += `M${q(x1)} ${q(y)}H${q(x2)}`; for (const [x, y1, y2] of sg.V) d += `M${q(x)} ${q(y1)}V${q(y2)}`; return d; };
   let h = '';
-  for (const [, g] of list) { const set = new Set(g.cells), on = set.has(sel); h += `<path class="grp${on ? ' on' : ''}" stroke="${COLORS[g.c]}" stroke-width="${on ? w2 : w}" d="${path(ringOf(set, rot, 0.045))}"/>`; }
-  if (gDraw && gDraw.cells.size) h += `<path class="grp draft" stroke="${COLORS[me.c]}" stroke-width="${w2}" stroke-dasharray="${q(0.14)} ${q(0.09)}" d="${path(ringOf(gDraw.cells, rot, 0.045))}"/>`;
+  for (const [, g] of list) { const set = new Set(g.cells), on = set.has(sel); h += `<path class="grp${on ? ' on' : ''}" stroke="${COLORS[g.c]}" stroke-width="${on ? w2 : w}" stroke-dasharray="${dash}" d="${path(ringOf(set, rot, 0.035))}"/>`; }
+  if (gDraw && gDraw.cells.size) h += `<path class="grp draft" stroke="${COLORS[me.c]}" stroke-width="${w2}" stroke-dasharray="${dash}" d="${path(ringOf(gDraw.cells, rot, 0.035))}"/>`;
   if (!gg) { gg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); gg.setAttribute('class', 'grps'); svg.append(gg); }
   gg.innerHTML = h;
 }
