@@ -88,6 +88,23 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .combos button.combo:hover{background:var(--btn2h)}
 .combo.cut{opacity:.4;text-decoration:line-through;text-decoration-color:var(--err);text-decoration-thickness:2px}
 .must{margin:6px 0 0;color:var(--num);font-family:var(--mono)}
+/* combination calculator: n different digits from 1 to 9 with a sum, some digits left out, some required */
+.cf{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;margin-top:4px}
+.cf label{display:flex;flex-direction:column;gap:2px;color:var(--muted);font-size:12px}
+.cf .inp{flex:none;width:54px}
+.cl{display:flex;align-items:baseline;margin-top:6px;color:var(--muted);font-size:12px}
+.cl .lnk{margin-left:auto}
+.cd{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;margin-top:2px}
+.cd button{height:24px;padding:0;border:1px solid var(--inputline);border-radius:3px;background:var(--input);color:var(--ink);font:13px var(--mono)}
+.cd button:hover{background:var(--hover)}
+.cd.no button[aria-pressed=true]{border-color:var(--err);background:color-mix(in srgb,var(--err) 16%,var(--input));color:var(--err);font-weight:700;text-decoration:line-through}
+.cd.yes button[aria-pressed=true]{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--input));color:var(--ok);font-weight:700}
+.ct{margin-top:8px}
+.lnk{border:0;background:none;padding:0;color:var(--focus);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.lnk:hover{color:var(--ink)}
+/* a mate's shared pencil marks, shown in their colour in place of mine */
+.nt.pk i{color:var(--pkc,var(--note));font-weight:700}
+#shareBtn[aria-pressed=true] .ds{color:var(--ok)}
 .editor{grid-area:e;display:flex;flex-direction:column;min-height:0;background:var(--ed)}
 .tabs{height:35px;flex:none;display:flex;background:var(--tabs);overflow-x:auto;scrollbar-width:none}
 .tab{display:flex;align-items:center;gap:6px;padding:0 14px 0 12px;background:var(--ed);color:var(--ink);box-shadow:inset 0 1px 0 var(--blue);border-right:1px solid var(--line);white-space:nowrap}
@@ -130,6 +147,18 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 /* text notes: a corner mark in the writer's colour, and a speech bubble over (or under) the chosen cell */
 .tx{position:absolute;top:0;right:0;z-index:3;display:none;width:0;height:0;border-style:solid;border-width:0 max(8px,calc(var(--cell,40px)*.22)) max(8px,calc(var(--cell,40px)*.22)) 0;border-color:transparent var(--txc,var(--combo)) transparent transparent;pointer-events:none}
 .hastx .tx{display:block}
+/* a cage with a note: a dot in the writer's colour after the cage sum */
+.hascx .sum::after{content:'';display:inline-block;width:.6em;height:.6em;margin-left:.15em;border-radius:50%;background:var(--cxc,var(--combo));vertical-align:.05em}
+.txpop .txv{position:relative}
+.txpop .txv>.bx{position:absolute;top:-2px;right:-4px;width:24px;height:24px;border:0;border-radius:2px;background:none;color:var(--muted);font-size:16px;line-height:1}
+.txpop .txv>.bx:hover{background:var(--hover);color:var(--ink)}
+.txi .txh{padding-right:22px}
+.txi+.txi{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.txi+.txi .txh{padding-right:0}
+.txsc{display:inline-flex;margin-left:auto;flex:none;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.txsc button{height:22px;padding:0 8px;border:0;background:none;color:var(--muted);font-size:12px}
+.txsc button[aria-pressed=true]{background:var(--btn);color:#fff}
+.txsc[hidden]{display:none}
 .txpop{position:absolute;z-index:9;width:min(270px,calc(100% - 8px));padding:6px 10px 10px 12px;background:var(--side);color:var(--sideink);border:2px solid var(--txc,var(--focus));border-radius:16px;filter:drop-shadow(0 4px 10px rgb(0 0 0 / .3));font:13px/1.45 var(--ui);cursor:auto;user-select:text;-webkit-user-select:text}
 .txpop::after{content:'';position:absolute;left:var(--tail,50%);width:14px;height:14px;background:var(--side);border:0 solid var(--txc,var(--focus));transform:translateX(-50%) rotate(45deg)}
 .txpop.up::after{bottom:-9px;border-width:0 2px 2px 0}
@@ -198,7 +227,7 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .rkr.r1 .rk{color:light-dark(#b8860b,#e2c08d);font-weight:700}
 .rkr .av{width:20px;height:20px;font-size:11px}
 .rkr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rkr .sub{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.rkr .sub{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:normal}
 .rkr .num{width:30px;flex:none;text-align:right;font:12px/18px var(--mono);color:var(--muted)}
 .rkr.hd .num{font:11px var(--ui)}
 .rkr.off{opacity:.55}
@@ -394,7 +423,7 @@ body{overflow:auto}
 .cmd{flex:1}
 .stage{padding:12px}
 .side,.live{display:flex;flex-direction:column;border:0;border-top:1px solid var(--line);overflow:visible}
-.side .help{order:-1}
+.side .help,.side .calc{order:-1}
 .status{position:fixed;left:0;right:0;bottom:0;z-index:20}
 .status .wide,.status .devil .lbl{display:none}
 .toast{bottom:30px}
@@ -428,6 +457,13 @@ body{overflow:auto}
     <details class="sec" open><summary>Đề riêng</summary><div class="body"><div id="mine"></div><button type="button" class="row" id="impBtn" title="Đọc đề Killer từ ảnh chụp màn hình"><svg class="fi" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="#4ec9b0" stroke-width="1.4"/><circle cx="6" cy="6.5" r="1.2" fill="#4ec9b0"/><path d="m3 12 3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5" fill="none" stroke="#4ec9b0" stroke-width="1.2"/></svg><span class="nm">Nhập đề từ ảnh…</span><span class="ds">dán hoặc kéo ảnh</span></button></div></details>
     <details class="sec" open><summary>Gần đây <span class="cnt" id="recentCnt"></span></summary><div class="body" id="recent"></div></details>
     <details class="sec help sdk" open><summary>Tổ hợp của lồng</summary><div class="body pad1"><div id="helpTitle">Chưa chọn ô</div><div class="combos" id="combos"></div><p class="must" id="must"></p></div></details>
+    <details class="sec calc sdk" id="calcSec" open><summary>Tính tổ hợp</summary><div class="body pad1">
+      <div class="cf"><label>Số ô<select class="inp" id="cN"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option></select></label><label>Tổng<input class="inp" id="cS" type="number" inputmode="numeric" min="1" max="45" placeholder="x"></label><button type="button" class="btn sec2" id="cCage" title="Lấy số ô và tổng của lồng đang chọn">Theo lồng</button></div>
+      <div class="cl">Không có số<button type="button" class="lnk" id="cClr" hidden>bỏ chọn số</button></div><div class="cd no" id="cNo" role="group" aria-label="Không có số"></div>
+      <div class="cl">Phải có số</div><div class="cd yes" id="cYes" role="group" aria-label="Phải có số"></div>
+      <div class="ct" id="cTitle"></div>
+      <div class="combos" id="cOut"></div><p class="must" id="cMust"></p>
+    </div></details>
     <details class="sec"><summary>Cách chơi</summary><ul class="rules">
       <li>Mỗi hàng, cột, khối 3×3 có đủ số 1 đến 9.</li>
       <li>Killer: mỗi lồng nét đứt không lặp số và có tổng bằng số ở góc.</li>
@@ -435,6 +471,9 @@ body{overflow:auto}
       <li>Chế độ ác quỷ: bàn tự quay 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian, bàn của cả nhóm quay cùng lúc (kể cả khi tạm dừng); 3 giây trước khi quay, viền bàn nháy đỏ.</li>
       <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì từ ô thứ 2 trong chuỗi mỗi ô được thưởng thêm +1. Điền sai là mất combo. Chặng cuối (bàn còn 20 ô chưa đúng trở xuống) không tính combo nữa.</li>
       <li>Kiến tạo: cả nhóm cứ 30 giây chưa có số đúng mới thì ô đúng tiếp theo được thêm +1 (tối đa +10), ai tìm ra thì người đó được. Thời gian chỉ tính lúc bạn đang mở bàn cờ và không tạm dừng.</li>
+      <li>Chú thích (phím <kbd>T</kbd>): viết chữ cho một ô hoặc cả lồng, cả nhóm cùng thấy. Lồng có chú thích có chấm màu cạnh tổng, chạm ô nào trong lồng cũng mở được.</li>
+      <li>Chia sẻ ghi chú: bấm Chia sẻ ghi chú của bạn (dưới bảng xếp hạng) để người cùng giải xem được số nhỏ bạn ghi. Người khác bấm Xem để hiện ghi chú đó trên bàn của mình bằng màu của bạn, bấm Chép về để lấy vào ghi chú riêng (Hoàn tác được).</li>
+      <li>Tính tổ hợp: chọn số ô, nhập tổng, bấm các số không có và phải có để xem mọi bộ số khác nhau từ 1 đến 9 còn hợp; bấm Theo lồng để lấy số ô và tổng của lồng đang chọn.</li>
       <li>Viền màu trên ô là chỗ người giải chung đang đứng; rê chuột (hoặc chạm) vào ô đó để xem tên.</li>
       <li>Số điền đúng được khoá: không ai sửa, xoá hay hoàn tác được nữa. Số nào đã đúng đủ 9 ô thì không điền thêm được.</li>
       <li>Vẽ chung: chọn Vẽ đôi (khung chia đôi, mỗi người một nửa với một kiểu bút khác nhau), Vẽ và tô (một người vẽ nét, một người tô màu) hoặc Vẽ mù (một người vẽ khung ngoài, cả hai đồ lại khung và thêm chi tiết mà không thấy của nhau, rồi đổi tranh để tô màu; cả hai nộp xong mới xem được), rồi gửi mã cho bạn. Người vào trước vẽ nửa trái, vẽ nét hoặc tranh 1, người sau vẽ nửa phải, tô màu hoặc tranh 2, ai vào thêm thì xem.</li>
@@ -452,9 +491,9 @@ body{overflow:auto}
         <div class="board" id="board" tabindex="0" aria-label="Bàn Killer Sudoku 9 × 9. Phím mũi tên để di chuyển, phím 1 đến 9 để điền.">
           <div class="cells" id="cells"></div>
           <svg id="cages" aria-hidden="true"></svg>
-          <div class="txpop" id="txPop" role="dialog" aria-labelledby="txWho" hidden>
-            <div class="txv"><div class="txh"><b id="txWho"></b><span id="txAt"></span><button type="button" class="bx" id="txX" title="Đóng (Esc)" aria-label="Đóng">×</button></div><p class="txt" id="txText"></p><div class="txb"><button type="button" class="btn sec2" id="txDel">Xoá</button><button type="button" class="btn" id="txEd">Sửa</button></div></div>
-            <div class="txe"><div class="txh"><b id="txHead"></b></div><textarea class="inp" id="txIn" rows="2" maxlength="80" placeholder="Viết chú thích cho ô này (cả nhóm cùng thấy)…" aria-label="Chú thích cho ô"></textarea><div class="txb"><span class="txn" id="txN"></span><button type="button" class="btn sec2" id="txNo">Huỷ</button><button type="button" class="btn" id="txOk">Lưu</button></div></div>
+          <div class="txpop" id="txPop" role="dialog" aria-label="Chú thích" hidden>
+            <div class="txv"><button type="button" class="bx" id="txX" title="Đóng (Esc)" aria-label="Đóng">×</button><div id="txList"></div></div>
+            <div class="txe"><div class="txh"><b id="txHead"></b><span class="txsc" id="txSc" role="group" aria-label="Chú thích cho"><button type="button" data-sc="cell">Ô này</button><button type="button" data-sc="cage">Cả lồng</button></span></div><textarea class="inp" id="txIn" rows="2" maxlength="80" placeholder="Viết chú thích cho ô này (cả nhóm cùng thấy)…" aria-label="Chú thích cho ô"></textarea><div class="txb"><span class="txn" id="txN"></span><button type="button" class="btn sec2" id="txNo">Huỷ</button><button type="button" class="btn" id="txOk">Lưu</button></div></div>
           </div>
           <div class="veil" id="veil"></div>
         </div>
@@ -485,7 +524,7 @@ body{overflow:auto}
   <aside class="live" id="live" aria-label="Giải chung">
     <div class="vhead">Giải chung <span class="conn" id="conn"><i></i><span id="connText">Đang kết nối…</span></span></div>
     <p class="note" id="liveMsg"></p>
-    <details class="sec" open><summary><span class="sdk">Bảng xếp hạng</span><span class="drw">Người vẽ</span> <span class="cnt" id="ppCnt"></span></summary><div class="body"><div id="people"></div><p class="note" id="rankNote"></p></div></details>
+    <details class="sec" open><summary><span class="sdk">Bảng xếp hạng</span><span class="drw">Người vẽ</span> <span class="cnt" id="ppCnt"></span></summary><div class="body"><div id="people"></div><button type="button" class="row sdk" id="shareBtn" aria-pressed="false" title="Cho người cùng giải xem ghi chú (số nhỏ) của bạn"><svg class="fi" viewBox="0 0 16 16" fill="none" stroke="#75beff" stroke-width="1.4" stroke-linecap="round"><circle cx="4" cy="8" r="1.8"/><circle cx="12" cy="3.8" r="1.8"/><circle cx="12" cy="12.2" r="1.8"/><path d="m5.6 7.1 4.8-2.4M5.6 8.9l4.8 2.4"/></svg><span class="nm">Chia sẻ ghi chú của bạn</span><span class="ds" id="shareSt">tắt</span></button><p class="note" id="rankNote"></p></div></details>
     <details class="sec" open><summary>Nhật ký và chat</summary><div class="log" id="log"></div><form class="field chat" id="chatForm"><input class="inp" id="chatIn" maxlength="140" placeholder="Nhắn cho cả nhóm…" autocomplete="off" aria-label="Tin nhắn"><button type="submit" class="btn">Gửi</button></form></details>
     <details class="sec" open><summary><span class="sdk">Mời cùng giải</span><span class="drw">Mời cùng vẽ</span></summary><div class="body">
       <div class="field"><span class="code" id="codeOut">…</span></div>
@@ -545,7 +584,7 @@ const levelOf = code => code.split('-')[0].toLowerCase();
 const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // bumped when what players share changes; a mate with a lower number (or none) runs an older copy of the page
-const BUILD = 14;
+const BUILD = 15;
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
 const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
@@ -576,7 +615,13 @@ if (!/^[a-z0-9]{6,16}$/.test(uid)) { uid = (Math.random().toString(36).slice(2, 
 
 let P = null, S = null, hotGame = null, generating = '', loadTok = 0, noteMode = false, actSeq = 0;
 // text notes: the cell being written (-1: none), and the cell whose note box the player closed
-let txEdit = -1, txShut = -1;
+// txEdit: the cell whose note is being written (-1: none), txScope: for that cell or its whole cage,
+// txShut: the notes the player closed at this cell ('' none), so they stay closed until something changes
+let txEdit = -1, txScope = 'cell', txShut = '';
+// pencil marks shared on request: mine go out with my presence while sharing is on; peek is the mate ({ u, n })
+// whose marks the board shows in place of mine, until they stop sharing or leave, or I go back to mine
+let shareNotes = store.get('ks-share-notes') === 1, peek = null;
+const shareOn = new Map();
 const TXMAX = 80;
 let cageOf = new Int16Array(81), heads = new Map(), segs = [], cagePaths = [], shownRot = -1;
 const cageCells = i => (cageOf[i] >= 0 ? P.cages[cageOf[i]].cells : []);
@@ -676,7 +721,7 @@ function genAsync(level, num) {
 
 /* ---------- state, saving ---------- */
 function freshState() {
-  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), txc: 0, kt: noKt(), xc: {} };
+  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), cx: Array(P.cages.length).fill(null), txc: 0, kt: noKt(), xc: {} };
 }
 function cleanSc(o) {
   const out = {};
@@ -723,10 +768,11 @@ function restore(g) {
   st.done = st.val.every((v, i) => v === P.solution[i]);
   if (st.done) st.rot = 0;
   if (Array.isArray(g.tx) && g.tx.length === 81) g.tx.forEach((e, i) => { const n = cleanTx(e); if (n) { st.tx[i] = n; st.txc = Math.max(st.txc, n.v); } });
+  if (Array.isArray(g.cx) && g.cx.length === P.cages.length) g.cx.forEach((e, k) => { const n = cleanTx(e); if (n) { st.cx[k] = n; st.txc = Math.max(st.txc, n.v); } });
   return st;
 }
 function snap() {
-  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, kt: S.kt, xc: S.xc, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
+  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, kt: S.kt, xc: S.xc, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), cx: S.cx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
 }
 function save() {
   const g = snap(); if (!g) return;
@@ -755,8 +801,8 @@ async function loadCode(code) {
   boardEl.setAttribute('aria-label', `Bàn ${P.classic ? 'Sudoku cổ điển' : 'Killer Sudoku'} 9 × 9. Phím mũi tên để di chuyển, phím 1 đến 9 để điền.`);
   const saves = store.get('ks-saves-v1') || {};
   S = restore(hotGame && hotGame.code === P.code ? hotGame : saves[P.code]) || freshState();
-  txEdit = -1; txShut = -1;
-  hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map();
+  txEdit = -1; txShut = '';
+  hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map(); peek = null;
   setHash(P.code); save();
   log(`Mở đề ${shownCode(P.code)} (${LV[P.level].name})`);
   S.rot = devilRot();
@@ -835,12 +881,12 @@ const colorOf = p => { const c = p && p.c; return Number.isInteger(c) && c >= 0 
 const nameOf = p => clean(p && p.n, 24) || 'Ẩn danh';
 const mates = () => { const c = curCode(); return c ? [...peerMap].filter(([, x]) => x.p && x.p.code === c) : []; };
 
-function cellHTML(i) {
+function cellHTML(i, pk) {
   const v = S.val[i];
   if (v) return `<b class="v">${v}</b>`;
-  const m = S.notes[i];
+  const m = pk ? pk.notes[i] : S.notes[i];
   if (!m) return '';
-  let s = '<div class="nt">';
+  let s = pk ? '<div class="nt pk">' : '<div class="nt">';
   for (let d = 1; d <= 9; d++) s += `<i>${(m >> (d - 1)) & 1 ? d : ''}</i>`;
   return s + '</div>';
 }
@@ -849,6 +895,9 @@ function render() {
   renderVeil();
   if (!P || !S) return;
   if (shownRot !== S.rot) placeCells(false);
+  const pk = peekOf();
+  if (peek && !pk) { toast(`${peek.n} đã thôi chia sẻ ghi chú, bàn hiện lại ghi chú của bạn`); peek = null; publish(); }
+  boardEl.style.setProperty('--pkc', pk ? COLORS[pk.c] : '');
   const sel = S.sel, sv = sel >= 0 ? S.val[sel] : 0;
   const marks = new Map();
   for (const [, x] of mates()) { const s = x.p.s; if (Number.isInteger(s) && s >= 0 && s < 81 && !marks.has(s)) marks.set(s, x.p); }
@@ -868,13 +917,15 @@ function render() {
     if (clash.has(i)) k += ' clash';
     if (heads.has(i)) k += ' head';
     if (pm) k += ' peer' + (slotOf(i, shownRot) < 9 ? ' fb' : '');
-    const tx = S.tx[i] && S.tx[i].t ? S.tx[i] : null;
+    const tx = S.tx[i] && S.tx[i].t ? S.tx[i] : null, cx = heads.has(i) && cageOf[i] >= 0 ? cageNote(cageOf[i]) : null;
     if (tx) k += ' hastx';
+    if (cx) k += ' hascx';
+    if (c._cx !== (cx ? cx.c : -1)) { c._cx = cx ? cx.c : -1; c.style.setProperty('--cxc', cx ? COLORS[cx.c] : ''); }
     if (c.className !== k) c.className = k;
     const tk = tx ? tx.c + ':' + tx.n + ': ' + tx.t : '';
     if (c._tx !== tk) { c._tx = tk; c.style.setProperty('--txc', tx ? COLORS[tx.c] : ''); c.title = tx ? `${tx.n}: ${tx.t}` : ''; }
     if (pm) { c.style.setProperty('--pc', COLORS[colorOf(pm)]); c.lastChild.textContent = nameOf(pm); }
-    const h = cellHTML(i);
+    const h = cellHTML(i, pk);
     if (c._h !== h) { c._h = h; c.children[1].innerHTML = h; }
   }
   markCage(); renderTx();
@@ -892,7 +943,7 @@ function render() {
   const cr = $('#crumbs');
   cr.replaceChildren(el('span', '', 'killer-sudoku'), el('span', '', '›'), el('span', '', lvSlug), el('span', '', '›'), el('b', '', shownCode(P.code) + '.sudoku'));
   if (sel >= 0) cr.append(el('span', '', '›'), el('span', '', cg ? `${cellName(sel)} · lồng ${cg.sum} (${cg.cells.length} ô)` : cellName(sel)));
-  document.querySelector('.sec.help').hidden = !!P.classic;
+  document.querySelector('.sec.help').hidden = $('#calcSec').hidden = !!P.classic;
   $('#cmdText').textContent = `killer-sudoku — ${shownCode(P.code)}`;
   $('#stCodeText').textContent = shownCode(P.code);
   const lvN = S.lv.n, left = lvN ? Math.max(0, lvN - S.mis) : 0;
@@ -904,7 +955,7 @@ function render() {
   $('#ctrls').classList.toggle('dead', iOut());
   $('#stHint').textContent = `${S.hints}/${HINTS}`;
   $('#stPos').textContent = sel >= 0 ? `H ${ROW[sel] + 1}, C ${COL[sel] + 1}` : '';
-  $('#stNote').textContent = noteMode ? 'Ghi chú: bật' : 'Ghi chú: tắt';
+  $('#stNote').textContent = (noteMode ? 'Ghi chú: bật' : 'Ghi chú: tắt') + (shareNotes ? ' · chia sẻ' : '');
   $('#stLv').textContent = LV[P.level].name;
   $('#time').textContent = fmt(S.t);
   document.querySelectorAll('#levels .row').forEach(b => b.classList.toggle('on', b.dataset.l === P.level));
@@ -991,6 +1042,41 @@ function renderHelper() {
   $('#helpTitle').textContent = `Lồng ${cg.sum} · ${k} ô · ${live} bộ còn hợp${nCut ? ` · bạn gạch ${nCut}` : ''}`;
   const req = live ? digits(must & ~placed) : [];
   $('#must').textContent = req.length ? 'chắc chắn có: ' + req.join(', ') : '';
+}
+/* ---------- combination calculator ----------
+   n different digits from 1 to 9 adding up to a sum, without some digits and with others: the sets the cage
+   helper lists, for any count and sum the player has in mind (part of a cage, a few cells of a row, ...) */
+const calc = (() => {
+  const c = store.get('ks-calc'), ok = c && Number.isInteger(c.n) && c.n >= 1 && c.n <= 9 && Number.isInteger(c.s) && c.s >= 0 && c.s <= 45;
+  const no = ok ? (c.no | 0) & 511 : 0;
+  return ok ? { n: c.n, s: c.s, no, yes: (c.yes | 0) & 511 & ~no } : { n: 3, s: 15, no: 0, yes: 0 };
+})();
+const digitsOf = m => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => (m >> (d - 1)) & 1);
+function renderCalc() {
+  const { n, s, no, yes } = calc, lo = n * (n + 1) / 2, hi = n * (19 - n) / 2;
+  if (document.activeElement !== $('#cN')) $('#cN').value = String(n);
+  if (document.activeElement !== $('#cS')) $('#cS').value = s ? String(s) : '';
+  for (const [box, m] of [[$('#cNo'), no], [$('#cYes'), yes]]) {
+    if (!box.children.length) for (let d = 1; d <= 9; d++) { const b = el('button', '', String(d)); b.type = 'button'; b.dataset.d = d; box.append(b); }
+    [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', String(!!((m >> k) & 1))));
+  }
+  $('#cClr').hidden = !(no | yes);
+  const all = s >= lo && s <= hi ? KS.COMBOS[n][s] : [], list = all.filter(m => !(m & no) && (m & yes) === yes);
+  let must = 511, any = 0;
+  for (const m of list) { must &= m; any |= m; }
+  $('#cOut').innerHTML = list.map(m => `<span class="combo">${digitsOf(m).join('')}</span>`).join('');
+  $('#cTitle').textContent = !s ? 'Nhập tổng để xem các bộ số' : s < lo || s > hi ? `${n} số khác nhau từ 1 đến 9 chỉ có tổng từ ${lo} đến ${hi}`
+    : `${list.length ? list.length + ' bộ' : 'Không có bộ nào'} ${n} số, tổng ${s}${list.length < all.length ? ` (loại ${all.length - list.length}/${all.length})` : ''}`;
+  const sure = digitsOf(must & ~yes), never = digitsOf(511 & ~any & ~no);
+  $('#cMust').textContent = list.length ? [sure.length && 'chắc chắn có: ' + sure.join(', '), never.length && 'không thể có: ' + never.join(', ')].filter(Boolean).join(' · ') : '';
+}
+function openCalc() {
+  if (wide()) B.remove('hide-side');
+  else if (mid()) B.remove('view-live', 'hide-side');
+  updateAct(); fit();
+  const d = $('#calcSec');
+  d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  $('#cS').focus({ preventScroll: true });
 }
 function renderSide() {
   const mine = $('#mine'), key = P.code;
@@ -1079,7 +1165,10 @@ function renderRank(ms) {
   const rows = standings(), where = new Map(), multi = rows.length > 1;
   for (const [, x] of ms) if (typeof x.p.u === 'string') where.set(x.p.u, x.p.s);
   const maxOk = multi ? Math.max(...rows.map(r => r.ok)) : 0, maxBad = multi ? Math.max(...rows.map(r => r.bad)) : 0;
-  const pe = $('#people'), key = JSON.stringify([S.lv.n, rows.map(r => [r.u, r.n, r.c, r.ok, r.bad, r.bonus, r.kt, r.cur, r.rk, r.on, r.me ? S.sel : where.get(r.u)]), maxOk, maxBad]);
+  const shs = new Set(sharers().map(x => x.u)), watch = new Set(ms.filter(([, x]) => x.p.pk === uid).map(([, x]) => x.p.u));
+  const pe = $('#people'), key = JSON.stringify([S.lv.n, rows.map(r => [r.u, r.n, r.c, r.ok, r.bad, r.bonus, r.kt, r.cur, r.rk, r.on, r.me ? S.sel : where.get(r.u), shs.has(r.u), watch.has(r.u)]), maxOk, maxBad, peek && peek.u, shareNotes]);
+  $('#shareBtn').setAttribute('aria-pressed', String(shareNotes));
+  $('#shareSt').textContent = shareNotes ? 'đang bật' : 'tắt';
   if (pe._k !== key) {
     pe._k = key;
     const hd = el('div', 'rkr hd');
@@ -1100,6 +1189,14 @@ function renderRank(ms) {
       else if (n) sub.append(el('span', 'hs', `♥ ${left}/${n}`));
       const pos = !r.on ? 'đã rời' : Number.isInteger(at) && at >= 0 && at < 81 ? cellName(at) : '';
       if (pos) sub.append((sub.childNodes.length ? ' · ' : '') + pos);
+      if (r.me && shareNotes) sub.append((sub.childNodes.length ? ' · ' : '') + 'chia sẻ ghi chú');
+      if (!r.me && r.on && shs.has(r.u)) {
+        const vw = !!peek && peek.u === r.u, b = el('button', 'lnk', vw ? 'thôi xem ghi chú' : 'xem ghi chú');
+        b.type = 'button'; if (vw) b.dataset.unpeek = '1'; else b.dataset.peek = r.u;
+        if (sub.childNodes.length) sub.append(' · ');
+        sub.append(b);
+      }
+      if (!r.me && r.on && watch.has(r.u)) sub.append((sub.childNodes.length ? ' · ' : '') + 'đang xem ghi chú của bạn');
       if (sub.childNodes.length) tx.append(sub);
       row.append(el('span', 'rk', String(r.rk)), av, tx,
         el('span', 'num ok' + (multi && r.ok && r.ok === maxOk ? ' top' : ''), String(r.ok)),
@@ -1118,10 +1215,16 @@ function renderBar() {
   const bar = $('#bar'), denied = net.mode === 'claude' && net.why === 'denied';
   let key = '', text = '', act = null;
   const ms = mates(), old = ms.filter(([, x]) => !(x.p.bv >= BUILD)).map(([, x]) => nameOf(x.p)), newer = ms.some(([, x]) => Number.isInteger(x.p.bv) && x.p.bv > BUILD);
-  if (newer && !barOff.has('newer')) {
+  const pk = peekOf(), sh = S && !DR && !pk ? sharers() : [], shKey = 'share:' + sh.map(x => x.u).join();
+  if (pk) {
+    key = 'peek'; text = `Đang xem ghi chú của ${pk.n} (số nhỏ màu của ${pk.n}). Ghi chú của bạn vẫn còn, chỉ tạm ẩn.`; act = { peek: 1 };
+  } else if (newer && !barOff.has('newer')) {
     key = 'newer'; text = 'Đã có bản mới của trang. Tải lại để dùng cùng bản với cả nhóm.'; act = { t: 'Tải lại', reload: 1 };
   } else if (old.length && !barOff.has('old')) {
     key = 'old'; text = `${old.slice(0, 3).join(', ')}${old.length > 3 ? ` và ${old.length - 3} người nữa` : ''} đang dùng bản cũ của trang: nhờ họ tải lại trang (F5), không thì chế độ ác quỷ và các tính năng mới không chạy đúng cho cả nhóm.`;
+  } else if (sh.length && !barOff.has(shKey)) {
+    key = shKey; act = { share: sh.slice(0, 3) };
+    text = `${sh.slice(0, 3).map(x => x.n).join(', ')}${sh.length > 3 ? ` và ${sh.length - 3} người nữa` : ''} đang chia sẻ ghi chú với cả nhóm.`;
   } else if (curCode() && window.claude && MIRROR && !barOff.has('mirror')) {
     key = 'mirror';
     text = denied ? 'Người ngoài tổ chức không giải chung được trên claude.ai. Bản giải chung thì ai có liên kết cũng vào được.' : 'Muốn rủ người ngoài tổ chức? Bản giải chung thì ai có liên kết cũng vào được.';
@@ -1150,6 +1253,10 @@ function renderBar() {
   const btns = [];
   if (act && act.href) { const a = el('a', 'btn', act.t); a.href = act.href; a.target = '_blank'; a.rel = 'noopener'; btns.push(a); }
   else if (act && act.reload) { const b = el('button', 'btn', act.t); b.type = 'button'; b.dataset.reload = '1'; btns.push(b); }
+  else if (act && act.peek) {
+    const c = el('button', 'btn', 'Chép về ghi chú của bạn'), q = el('button', 'btn sec2', 'Thôi xem');
+    c.type = q.type = 'button'; c.dataset.copy = '1'; q.dataset.unpeek = '1'; btns.push(c, q);
+  } else if (act && act.share) for (const x of act.share) { const b = el('button', 'btn', act.share.length > 1 ? 'Xem của ' + x.n : 'Xem'); b.type = 'button'; b.dataset.peek = x.u; btns.push(b); }
   else if (act) { const b = el('button', 'btn', act.t); b.type = 'button'; b.dataset.code = act.code; btns.push(b); }
   const x = el('button', 'bx', '×'); x.type = 'button'; x.dataset.x = '1'; x.title = 'Ẩn thông báo'; x.setAttribute('aria-label', 'Ẩn thông báo');
   btns.push(x);
@@ -1190,8 +1297,12 @@ function clearNotes(i, d, keep) {
 function newRound() {
   Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), kt: noKt(), xc: {}, rot: 0, rotAt: 0 });
   // text notes go too, as newer empty ones, so the wipe reaches everyone and an older copy cannot bring them back
-  if (S.tx.some(e => e && e.t)) { S.txc++; S.tx = S.tx.map(e => (e && e.t ? { t: '', v: S.txc, n: me.n, c: me.c } : e)); }
-  txEdit = -1; txShut = -1;
+  if (S.tx.some(e => e && e.t) || S.cx.some(e => e && e.t)) {
+    S.txc++;
+    const wipe = e => (e && e.t ? { t: '', v: S.txc, n: me.n, c: me.c } : e);
+    S.tx = S.tx.map(wipe); S.cx = S.cx.map(wipe);
+  }
+  txEdit = -1; txShut = '';
 }
 function checkWin() {
   const full = S.val.every((v, i) => v === P.solution[i]);
@@ -1267,6 +1378,7 @@ function enter(d, asNote) {
   if (placed(d) >= 9) return toast(`Số ${d} đã điền đúng đủ 9 ô`);
   if (asNote) {
     if (S.val[i]) return;
+    if (peek) return stopPeek(`Đang xem ghi chú của ${peek.n} nên chưa ghi: bàn đã về ghi chú của bạn, bấm lại để ghi`);
     S.hist.push({ i, v: 0, n: S.notes[i], cl: [] });
     S.notes[i] ^= 1 << (d - 1);
     return after();
@@ -1303,6 +1415,7 @@ function erase() {
   const i = S.sel;
   if (i < 0 || P.givens[i]) return;
   if (isLocked(i)) return toast(`Ô ${cellName(i)} đã điền đúng, không xoá được`);
+  if (!S.val[i] && peek) return stopPeek(`Đang xem ghi chú của ${peek.n} nên chưa xoá: bàn đã về ghi chú của bạn`);
   if (S.val[i]) { S.hist.push({ i, v: S.val[i], n: S.notes[i], cl: [] }); bump(i, 0); act(i, 0); after(); }
   else if (S.notes[i]) { S.hist.push({ i, v: 0, n: S.notes[i], cl: [] }); S.notes[i] = 0; after(); }
 }
@@ -1328,30 +1441,96 @@ function hint() {
   S.hints++; bump(i, P.solution[i]); S.notes[i] = 0; clearNotes(i, P.solution[i]); S.sel = i; act(i, P.solution[i]); S.kt.at = S.t;
   after();
 }
-function select(i) { if (!S || S.paused) return; S.sel = i; txShut = -1; render(); publish(); }
+// tapping the chosen cell again, or a cell with other notes, shows closed notes again
+function select(i) { if (!S || S.paused) return; const again = i === S.sel; S.sel = i; if (again || txKey(i) !== txShut) txShut = ''; render(); publish(); }
 function toggleNote() { noteMode = !noteMode; render(); }
 
+/* ---------- shared pencil marks ----------
+   A player who shares sends their marks with their presence (two base-36 characters a cell, 0 where a digit is
+   placed); a mate can show them on their own board in the sharer's colour, and copy them into their own marks. */
+const encNotes = () => S.notes.map((m, i) => (S.val[i] ? 0 : m).toString(36).padStart(2, '0')).join('');
+function decNotes(t) {
+  if (typeof t !== 'string' || !/^[0-9a-z]{162}$/.test(t)) return null;
+  const a = [];
+  for (let k = 0; k < 162; k += 2) { const m = parseInt(t.slice(k, k + 2), 36); if (m > 511) return null; a.push(m); }
+  return a;
+}
+// mates on this puzzle who share their marks right now
+function sharers() {
+  const out = [];
+  for (const [, x] of mates()) {
+    const p = x.p, notes = typeof p.u === 'string' && p.u !== uid ? decNotes(p.nb) : null;
+    if (notes && !out.some(y => y.u === p.u)) out.push({ u: p.u, n: nameOf(p), c: colorOf(p), notes });
+  }
+  return out;
+}
+const peekOf = () => (peek && S && !DR ? sharers().find(x => x.u === peek.u) || null : null);
+function toggleShare() {
+  shareNotes = !shareNotes; store.set('ks-share-notes', shareNotes ? 1 : 0);
+  toast(!shareNotes ? 'Đã thôi chia sẻ ghi chú' : mates().length ? 'Đang chia sẻ ghi chú: người cùng giải bấm Xem để thấy ghi chú của bạn' : 'Đã bật chia sẻ ghi chú: ai vào giải cùng sẽ xem được ghi chú của bạn');
+  publish(); render();
+}
+function startPeek(u) {
+  const x = sharers().find(y => y.u === u);
+  if (!x) return toast('Người này đã thôi chia sẻ ghi chú');
+  if (txEdit >= 0) commitTx(true);
+  peek = { u: x.u, n: x.n }; publish(); render();
+}
+function stopPeek(why) { if (!peek) return; peek = null; if (why) toast(why); publish(); render(); }
+// take a mate's marks: every cell without a digit where they have marks gets theirs; one step to undo
+function copyPeek() {
+  const x = peekOf();
+  if (!x || !canAct()) return;
+  const cl = [];
+  for (let i = 0; i < 81; i++) if (!S.val[i] && x.notes[i] && x.notes[i] !== S.notes[i]) cl.push([i, S.notes[i]]);
+  peek = null;
+  if (!cl.length) { toast(`Ghi chú của bạn đã giống của ${x.n} ở mọi ô ${x.n} có ghi chú`); publish(); return render(); }
+  const i0 = S.sel >= 0 && !isLocked(S.sel) ? S.sel : cl[0][0];
+  S.hist.push({ i: i0, v: S.val[i0], n: S.notes[i0], cl });
+  for (const [i] of cl) S.notes[i] = x.notes[i];
+  toast(`Đã chép ghi chú của ${x.n} vào ${cl.length} ô, bấm Hoàn tác nếu muốn bỏ`);
+  after();
+}
+
 /* ---------- text notes ----------
-   One note per cell, shared with everyone on the puzzle like the board: the newest version wins (on a tie, the
-   larger text, then the larger name), and a deleted note stays as an empty one so an older copy cannot return. */
+   One note per cell and one per cage, shared with everyone on the puzzle like the board: the newest version wins
+   (on a tie, the larger text, then the larger name), and a deleted note stays as an empty one so an older copy
+   cannot return. A cage note shows from any of its cells. */
 const cleanTx = e => {
   if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] < 1 || e[0] > 1e9) return null;
   return { v: e[0], t: clean(e[1], TXMAX), n: clean(e[2], 24) || 'Ẩn danh', c: colorOf({ c: e[3] }) };
 };
 const txOn = () => P && S && !DR && !generating && !S.paused && !(S.done && !S.look);
-function setTx(i, t) {
+const cageNote = k => (S.cx[k] && S.cx[k].t ? S.cx[k] : null);
+const cellNote = i => (S.tx[i] && S.tx[i].t ? S.tx[i] : null);
+const cageName = k => { const cg = P.cages[k]; return `lồng ${cg.sum} (${cg.cells.length} ô)`; };
+// the note being written at cell i in a scope: the cell's own, or its cage's
+const noteAt = (i, sc) => (sc === 'cage' ? (cageOf[i] >= 0 ? S.cx[cageOf[i]] : null) : S.tx[i]);
+// what shows at cell i: its cage's note, then its own
+function notesAt(i) {
+  const out = [], k = i >= 0 && !P.classic ? cageOf[i] : -1;
+  if (k >= 0 && cageNote(k)) out.push({ sc: 'cage', e: cageNote(k), where: cageName(k) });
+  if (i >= 0 && cellNote(i)) out.push({ sc: 'cell', e: cellNote(i), where: 'ô ' + cellName(i) });
+  return out;
+}
+const txKey = i => notesAt(i).map(x => x.sc + x.e.v).join();
+function setTx(i, t, sc = 'cell') {
   S.txc++;
-  S.tx[i] = { t, v: S.txc, n: me.n, c: me.c };
+  const e = { t, v: S.txc, n: me.n, c: me.c };
+  if (sc === 'cage') { if (cageOf[i] < 0) return; S.cx[cageOf[i]] = e; } else S.tx[i] = e;
   save(); publish(); render();
 }
-// open the writing box for cell i (the chosen cell by default)
-function startTx(i = S ? S.sel : -1) {
+// open the writing box for cell i (the chosen cell by default), for the cell itself or its whole cage; without a
+// choice, a cell with no note of its own in a cage that has one opens the cage's
+function startTx(i = S ? S.sel : -1, sc) {
   if (!txOn() || i < 0) return;
   if (txEdit >= 0 && txEdit !== i) commitTx(true);
   if (S.sel !== i) { S.sel = i; publish(); }
-  txEdit = i; txShut = -1;
+  const canCage = !P.classic && cageOf[i] >= 0;
+  txScope = sc === 'cage' && canCage ? 'cage' : sc === 'cell' || !canCage ? 'cell' : !cellNote(i) && cageNote(cageOf[i]) ? 'cage' : 'cell';
+  txEdit = i; txShut = '';
   const inp = $('#txIn');
-  inp.value = (S.tx[i] && S.tx[i].t) || '';
+  inp.value = (noteAt(i, txScope) && noteAt(i, txScope).t) || '';
   render();
   inp.focus({ preventScroll: true });
   inp.setSelectionRange(inp.value.length, inp.value.length);
@@ -1360,23 +1539,45 @@ function startTx(i = S ? S.sel : -1) {
 // close the writing box, keeping what was written or not
 function commitTx(keep) {
   if (txEdit < 0) return;
-  const i = txEdit, t = clean($('#txIn').value, TXMAX), old = (S.tx[i] && S.tx[i].t) || '';
+  const i = txEdit, sc = txScope, t = clean($('#txIn').value, TXMAX), o = noteAt(i, sc), old = (o && o.t) || '';
   txEdit = -1;
-  if (keep && t !== old) setTx(i, t);
+  if (keep && t !== old) setTx(i, t, sc);
   else render();
 }
+// switch the writing box between the cell and its cage; what was typed stays in the box
+function scopeTx(sc) {
+  if (txEdit < 0 || sc === txScope || (sc === 'cage' && (P.classic || cageOf[txEdit] < 0))) return;
+  const inp = $('#txIn'), was = noteAt(txEdit, txScope), typed = inp.value !== ((was && was.t) || '');
+  txScope = sc;
+  if (!typed) { const e = noteAt(txEdit, sc); inp.value = (e && e.t) || ''; }
+  renderTx(); inp.focus({ preventScroll: true });
+}
 function renderTx() {
-  const box = $('#txPop'), i = txEdit >= 0 ? txEdit : S ? S.sel : -1, e = i >= 0 && S ? S.tx[i] : null;
-  if (!txOn() || i < 0 || (txEdit < 0 && (!e || !e.t || txShut === i))) { box.hidden = true; return; }
+  const box = $('#txPop'), i = txEdit >= 0 ? txEdit : S ? S.sel : -1, list = i >= 0 && S && txEdit < 0 ? notesAt(i) : [];
+  if (!txOn() || i < 0 || (txEdit < 0 && (!list.length || txShut === txKey(i)))) { box.hidden = true; return; }
   box.hidden = false;
   box.classList.toggle('edit', txEdit >= 0);
   if (txEdit >= 0) {
+    const canCage = !P.classic && cageOf[i] >= 0;
     box.style.setProperty('--txc', COLORS[me.c]);
-    $('#txHead').textContent = `Chú thích ô ${cellName(i)}`;
+    // with the cell/cage switch beside it the heading is short, so it fits a phone
+    $('#txHead').textContent = !canCage ? `Chú thích ô ${cellName(i)}` : txScope === 'cage' ? `Lồng ${P.cages[cageOf[i]].sum} (${P.cages[cageOf[i]].cells.length} ô)` : `Ô ${cellName(i)}`;
+    $('#txSc').hidden = !canCage;
+    $('#txSc').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sc === txScope)));
+    $('#txIn').placeholder = txScope === 'cage' ? 'Viết chú thích cho cả lồng này (cả nhóm cùng thấy)…' : 'Viết chú thích cho ô này (cả nhóm cùng thấy)…';
     $('#txN').textContent = `${$('#txIn').value.length}/${TXMAX}`;
   } else {
-    box.style.setProperty('--txc', COLORS[e.c]);
-    $('#txWho').textContent = e.n; $('#txAt').textContent = '· ' + cellName(i); $('#txText').textContent = e.t;
+    box.style.setProperty('--txc', COLORS[list[0].e.c]);
+    $('#txList').replaceChildren(...list.map(({ sc, e, where }) => {
+      const d = el('div', 'txi'), h = el('div', 'txh'), who = el('b', '', e.n), b = el('div', 'txb');
+      d.style.setProperty('--txc', COLORS[e.c]);
+      h.append(who, el('span', '', '· ' + where));
+      const del = el('button', 'btn sec2', 'Xoá'), ed = el('button', 'btn', 'Sửa');
+      del.type = ed.type = 'button'; del.dataset.del = ed.dataset.ed = sc;
+      b.append(del, ed);
+      d.append(h, el('p', 'txt', e.t), b);
+      return d;
+    }));
   }
   // a bubble over the cell as the board shows it now, its tail on the cell; under it when the rows above are too
   // few to hold it. The bubble stays inside the board, the tail follows the cell
@@ -1391,16 +1592,19 @@ function renderTx() {
 }
 // notes from a mate's state; the ones that change are told in the log, except from someone who just came in
 function mergeTx(p, quiet) {
-  if (!Array.isArray(p.x)) return false;
   let ch = false, last = '';
-  for (const q of p.x.slice(0, 81)) {
-    if (!Array.isArray(q) || !Number.isInteger(q[0]) || q[0] < 0 || q[0] > 80) continue;
-    const i = q[0], e = cleanTx(q.slice(1)), o = S.tx[i];
-    if (!e || (o && (e.v < o.v || (e.v === o.v && (e.t < o.t || (e.t === o.t && e.n <= o.n)))))) continue;
-    S.tx[i] = e; S.txc = Math.max(S.txc, e.v); ch = true;
-    if (!quiet && e.t !== ((o && o.t) || '')) {
-      last = e.t ? `${e.n} chú thích ${cellName(i)}: ${e.t}` : `${e.n} xoá chú thích ở ${cellName(i)}`;
-      log(last, COLORS[e.c]);
+  // cell notes come in x, cage notes in y
+  for (const [list, arr, n, name] of [[p.x, S.tx, 81, cellName], [p.y, S.cx, S.cx.length, cageName]]) {
+    if (!Array.isArray(list)) continue;
+    for (const q of list.slice(0, 81)) {
+      if (!Array.isArray(q) || !Number.isInteger(q[0]) || q[0] < 0 || q[0] >= n) continue;
+      const i = q[0], e = cleanTx(q.slice(1)), o = arr[i];
+      if (!e || (o && (e.v < o.v || (e.v === o.v && (e.t < o.t || (e.t === o.t && e.n <= o.n)))))) continue;
+      arr[i] = e; S.txc = Math.max(S.txc, e.v); ch = true;
+      if (!quiet && e.t !== ((o && o.t) || '')) {
+        last = e.t ? `${e.n} chú thích ${name(i)}: ${e.t}` : `${e.n} xoá chú thích ở ${name(i)}`;
+        log(last, COLORS[e.c]);
+      }
     }
   }
   if (last && !inView($('#log'))) toast(last);
@@ -1490,10 +1694,15 @@ function syncPeers() {
       S.sc[p.u] = e;
     }
     takeChat(id, p, nm, col, msgs);
+    // starting or stopping to share pencil marks (not on arrival: the notice above the board tells that)
+    const nb = typeof p.nb === 'string';
+    if (inRoom.has(id) && nb !== !!shareOn.get(id)) log(nb ? `${nm} chia sẻ ghi chú với cả nhóm` : `${nm} thôi chia sẻ ghi chú`, col);
+    shareOn.set(id, nb);
     ch = mergeTx(p, !inRoom.has(id)) || ch;
     ch = merge(p) || ch;
   }
   for (const [id, nm] of inRoom) if (!now.has(id)) log(`${nm} đã rời đề này`);
+  for (const id of [...shareOn.keys()]) if (!now.has(id)) shareOn.delete(id);
   inRoom = now;
   showChat(msgs);
   if (ch) { checkWin(); save(); publish(); } else if (sc) save();
@@ -1502,16 +1711,19 @@ function syncPeers() {
 }
 function presenceObj() {
   if (DR) return drawPresence();
-  const x = [];
+  const x = [], y = [], order = (a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[1] - b[1];
   S.tx.forEach((e, i) => { if (e) x.push([i, e.v, e.t, e.n, e.c]); });
-  x.sort((a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[1] - b[1]);
-  const p = { bv: BUILD, x: x.length ? x : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, vs: null, vr: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus, S.kt.bonus, S.kt.best], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
+  S.cx.forEach((e, k) => { if (e) y.push([k, e.v, e.t, e.n, e.c]); });
+  x.sort(order); y.sort(order);
+  const p = { bv: BUILD, x: x.length ? x : null, y: y.length ? y : null, nb: shareNotes ? encNotes() : null, pk: peek ? peek.u : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, vs: null, vr: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus, S.kt.bonus, S.kt.best], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
   // the Claude room caps each person's state at 4 KiB: drop deleted notes first, then the oldest chat lines, then
   // the oldest notes (mates who already have those keep them)
   const big = () => new TextEncoder().encode(JSON.stringify(p)).length > 3800;
   while (p.x && !p.x[0][2] && big()) p.x = p.x.length > 1 ? p.x.slice(1) : null;
+  while (p.y && !p.y[0][2] && big()) p.y = p.y.length > 1 ? p.y.slice(1) : null;
   while (p.m && big()) p.m = p.m.length > 1 ? p.m.slice(1) : null;
   while (p.x && big()) p.x = p.x.length > 1 ? p.x.slice(1) : null;
+  while (p.y && big()) p.y = p.y.length > 1 ? p.y.slice(1) : null;
   return p;
 }
 function publish(force) {
@@ -2122,7 +2334,7 @@ function loadDraw(code) {
   DR = { code, l, num: parseInt(code.split('-')[1], 10), at: Date.now(), readyAt: 0, rd: 0, sub: noSub(), ph: null, vr: [0, 0], seat: '', jt: 0, tool: 'p', col: 0, size: 1, pt: null, curAt: 0, ptAt: 0, tail: -1, tailAt: 0, hold: { a: null, b: null }, ps: new Map(), fc: new Map(), fm: null, fmc: null, drawing: null, claimT: 0, L: { a: newLayer(), b: newLayer() } };
   restoreDraw((store.get('ks-draw-v1') || {})[code]);
   setRound(DR.rd);
-  inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; liveCombo = new Map();
+  inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; liveCombo = new Map(); peek = null;
   B.add('drawing'); $('#dstage').hidden = false; veil.hidden = true;
   $('#seats')._k = $('#dtools')._k = null;
   setHash(code);
@@ -2462,7 +2674,7 @@ const needFrom = (p, X) => { const nd = p.nd, v = Array.isArray(nd) ? nd[X === '
 function drawPresence() {
   const X = DR.seat, ms = mates();
   // sudoku keys are sent empty: a Claude room keeps keys that are left out
-  const p = { bv: BUILD, n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, x: null, L: null, D: null,
+  const p = { bv: BUILD, n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, x: null, y: null, nb: null, pk: null, L: null, D: null,
     r: X, rd: DR.rd, jt: X ? DR.jt : 0, pt: X && DR.pt && DR.l !== 'vm' ? DR.pt : null, nd: [needOf('a'), needOf('b')], g: null, ck: null, cur: null, vs: DR.l === 'vm' ? [DR.sub.a, DR.sub.b] : null, vr: DR.l === 'vm' ? DR.vr : null };
   if (!X) return p;
   const Ly = DR.L[X];
@@ -3379,9 +3591,14 @@ function commands(q) {
   LIVES_OPTS.forEach(n => list.push({ t: `Số mạng mỗi người: ${n || 'không giới hạn'}${S && S.lv.n === n ? ' (đang dùng)' : ''}`, run: () => setLives(n) }));
   DEVIL_OPTS.forEach(n => list.push({ t: `Chế độ ác quỷ: ${n ? 'quay bàn mỗi ' + durText(n) : 'tắt'}${S && S.dv.n === n ? ' (đang dùng)' : ''}`, run: () => setDevil(n) }));
   list.push({ t: 'Sao chép liên kết mời', run: copyLink }, { t: 'Sao chép mã đề', run: copyCode }, { t: 'Mở bảng giải chung', run: openLive },
-    { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Chú thích bằng chữ cho ô đang chọn', k: 'T', run: () => startTx() }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
+    { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Chú thích bằng chữ cho ô đang chọn', k: 'T', run: () => startTx(S.sel, 'cell') }, { t: 'Chú thích cho cả lồng đang chọn', run: () => startTx(S.sel, 'cage') },
+    { t: shareNotes ? 'Thôi chia sẻ ghi chú của bạn' : 'Chia sẻ ghi chú của bạn với cả nhóm', run: toggleShare }, { t: 'Tính tổ hợp: n số khác nhau có tổng x', run: openCalc }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
     { t: S && S.paused ? 'Tiếp tục' : 'Tạm dừng', run: togglePause }, { t: 'Làm lại đề này', run: restart });
-  if (DR) for (let k = list.length - 1; k >= 0; k--) if (/^(Số mạng|Chế độ ác quỷ|Ghi chú|Chú thích|Hoàn tác$|Gợi ý|Tạm dừng|Tiếp tục|Làm lại)/.test(list[k].t)) list.splice(k, 1);
+  if (S && !DR) {
+    for (const x of sharers()) if (!peek || peek.u !== x.u) list.push({ t: `Xem ghi chú của ${x.n}`, run: () => startPeek(x.u) });
+    if (peek) list.push({ t: `Thôi xem ghi chú của ${peek.n}`, run: () => stopPeek() }, { t: `Chép ghi chú của ${peek.n} về ghi chú của bạn`, run: copyPeek });
+  }
+  if (DR) for (let k = list.length - 1; k >= 0; k--) if (/^(Số mạng|Chế độ ác quỷ|Ghi chú|Chú thích|Hoàn tác$|Gợi ý|Tạm dừng|Tiếp tục|Làm lại|Chia sẻ ghi chú|Thôi chia sẻ|Tính tổ hợp)/.test(list[k].t)) list.splice(k, 1);
   if (code) return list.slice(0, 1);
   const w = norm(q).trim();
   return w ? list.filter(x => norm(x.t).includes(w)) : list;
@@ -3403,9 +3620,13 @@ $('#undoBtn').onclick = undo; $('#eraseBtn').onclick = erase; $('#hintBtn').oncl
 $('#txBtn').onclick = () => startTx();
 // the note box: its buttons keep the focus where it is (so the writing box does not close under them)
 $('#txPop').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
-$('#txX').onclick = () => { txShut = S.sel; renderTx(); boardEl.focus({ preventScroll: true }); };
-$('#txEd').onclick = () => startTx(S.sel);
-$('#txDel').onclick = () => { setTx(S.sel, ''); boardEl.focus({ preventScroll: true }); };
+$('#txX').onclick = () => { txShut = txKey(S.sel); renderTx(); boardEl.focus({ preventScroll: true }); };
+$('#txList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !S) return;
+  if (b.dataset.ed) return startTx(S.sel, b.dataset.ed);
+  if (b.dataset.del) { setTx(S.sel, '', b.dataset.del); boardEl.focus({ preventScroll: true }); }
+});
+$('#txSc').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (b) scopeTx(b.dataset.sc); });
 $('#txOk').onclick = () => { commitTx(true); boardEl.focus({ preventScroll: true }); };
 $('#txNo').onclick = () => { commitTx(false); boardEl.focus({ preventScroll: true }); };
 $('#txIn').addEventListener('input', () => { $('#txN').textContent = `${$('#txIn').value.length}/${TXMAX}`; });
@@ -3423,6 +3644,29 @@ $('#combos').addEventListener('click', e => {
   if (xs.has(m)) xs.delete(m); else xs.add(m);
   if (xs.size) S.xc[c] = [...xs]; else delete S.xc[c];
   save(); renderHelper();
+});
+// the calculator: count, sum, digits left out or required (a digit is never both)
+const saveCalc = () => { store.set('ks-calc', calc); renderCalc(); };
+$('#cN').addEventListener('change', e => { calc.n = Math.min(9, Math.max(1, +e.target.value || 1)); saveCalc(); });
+$('#cS').addEventListener('input', e => { const v = parseInt(e.target.value, 10); calc.s = v >= 1 && v <= 45 ? v : 0; saveCalc(); });
+$('#cS').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); } });
+$('#cS').addEventListener('blur', () => renderCalc());
+for (const [id, k, o] of [['#cNo', 'no', 'yes'], ['#cYes', 'yes', 'no']]) $(id).addEventListener('click', e => {
+  const b = e.target.closest('button[data-d]'); if (!b) return;
+  const bit = 1 << (b.dataset.d - 1);
+  calc[k] ^= bit; calc[o] &= ~bit; saveCalc();
+});
+$('#cClr').onclick = () => { calc.no = calc.yes = 0; saveCalc(); };
+$('#cCage').onclick = () => {
+  if (!P || !S || P.classic || S.sel < 0 || cageOf[S.sel] < 0) return toast('Chọn một ô trong lồng trước đã');
+  const cg = P.cages[cageOf[S.sel]];
+  calc.n = cg.cells.length; calc.s = cg.sum; saveCalc();
+};
+renderCalc();
+$('#shareBtn').onclick = toggleShare;
+$('#people').addEventListener('click', e => {
+  const b = !DR && e.target.closest('[data-peek],[data-unpeek]'); if (!b) return;
+  if (b.dataset.peek) startPeek(b.dataset.peek); else stopPeek();
 });
 $('#themeBtn').onclick = () => setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[themeNow()]);
 setTheme(themeNow());
@@ -3480,8 +3724,12 @@ $('#chatForm').addEventListener('submit', e => {
   publish(true);
 });
 $('#bar').addEventListener('click', e => {
-  if (e.target.closest('[data-x]')) { barOff.add($('#bar').dataset.key); return renderBar(); }
+  if (e.target.closest('[data-x]')) { if ($('#bar').dataset.key === 'peek') return stopPeek(); barOff.add($('#bar').dataset.key); return renderBar(); }
   if (e.target.closest('[data-reload]')) return location.reload();
+  const pb = e.target.closest('[data-peek]');
+  if (pb) return startPeek(pb.dataset.peek);
+  if (e.target.closest('[data-unpeek]')) return stopPeek();
+  if (e.target.closest('[data-copy]')) return copyPeek();
   const b = e.target.closest('[data-code]');
   if (b) { const c = parseCode(b.dataset.code); if (c && c !== curCode()) openCode(c); }
 });
@@ -3552,7 +3800,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); return erase(); }
   if (e.key === 'n' || e.key === 'N') toggleNote();
   if (e.key === 't' || e.key === 'T') { e.preventDefault(); return startTx(); }
-  if (e.key === 'Escape' && !$('#txPop').hidden) { txShut = S.sel; renderTx(); }
+  if (e.key === 'Escape' && !$('#txPop').hidden) { txShut = txKey(S.sel); renderTx(); }
+  else if (e.key === 'Escape' && peek) stopPeek();
 });
 addEventListener('hashchange', () => { const c = parseCode(location.hash.slice(1)); if (c && c !== curCode()) openCode(c); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); saveDraw(); } else if (P && S && !generating && !DR) devilTick(); });
