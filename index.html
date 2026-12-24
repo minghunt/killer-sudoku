@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Killer Sudoku Cùng Giải</title>
+<script>try { const t = JSON.parse(localStorage.getItem('ks-theme')); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <meta name="claude:search" content="A Killer Sudoku game in Vietnamese dressed as a code editor: puzzles listed like files in an explorer, the 9×9 board open in an editor tab, a blue status bar with timer and mistakes, and a command palette. Fill rows, columns, boxes and dashed cages with distinct digits matching each cage sum; four levels plus custom puzzles, notes, undo, hints and a cage-combination helper. Several people open the same puzzle code and solve one shared board live, seeing named cursors and an activity log. A draw-together room gives two players a random drawing idea: either the canvas splits into two halves drawn in two different brush styles, or one player inks the lines while the other colours them in with a brush and paint bucket.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -82,6 +83,10 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .combos{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .combo{padding:1px 6px;border-radius:3px;background:var(--btn2);font:13px/1.6 var(--mono);white-space:nowrap}
 .combo.off{opacity:.4;text-decoration:line-through}
+/* a combination the player struck out by hand: only for them, kept with their progress */
+.combos button.combo{border:0;color:var(--muted);cursor:pointer}
+.combos button.combo:hover{background:var(--btn2h)}
+.combo.cut{opacity:.4;text-decoration:line-through;text-decoration-color:var(--err);text-decoration-thickness:2px}
 .must{margin:6px 0 0;color:var(--num);font-family:var(--mono)}
 .editor{grid-area:e;display:flex;flex-direction:column;min-height:0;background:var(--ed)}
 .tabs{height:35px;flex:none;display:flex;background:var(--tabs);overflow-x:auto;scrollbar-width:none}
@@ -402,6 +407,7 @@ body{overflow:auto}
     <svg class="logo" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.3 1v16M11.7 1v16M1 6.3h16M1 11.7h16" stroke="currentColor" stroke-width="1.2"/></svg>
     <span class="appname">Killer Sudoku</span>
     <button type="button" class="cmd" id="cmdBtn" aria-label="Mở bảng lệnh"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span id="cmdText">killer-sudoku</span><span class="k">Ctrl+P</span></button>
+    <button type="button" class="tbtn" id="themeBtn"><svg class="i" viewBox="0 0 16 16" id="themeIc"></svg><span class="lbl" id="themeText"></span></button>
     <button type="button" class="tbtn" id="newBtn" title="Đề mới cùng độ khó"><svg class="i" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg><span class="lbl">Đề mới</span></button>
   </header>
 
@@ -670,7 +676,7 @@ function genAsync(level, num) {
 
 /* ---------- state, saving ---------- */
 function freshState() {
-  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), txc: 0, kt: noKt() };
+  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), txc: 0, kt: noKt(), xc: {} };
 }
 function cleanSc(o) {
   const out = {};
@@ -699,6 +705,11 @@ function restore(g) {
   st.sc = cleanSc(g.sc);
   const cb = g.cb || {};
   st.cb = { n: clampInt(cb.n, 0, 81), at: Number.isFinite(cb.at) ? cb.at : 0, best: clampInt(cb.best, 0, 81), bonus: clampInt(cb.bonus, 0, 400) };
+  // combinations struck out by hand, per cage: { cage index: [digit masks] }
+  if (g.xc && typeof g.xc === 'object' && !Array.isArray(g.xc)) for (const [c, ms] of Object.entries(g.xc)) {
+    const ci = +c;
+    if (Number.isInteger(ci) && ci >= 0 && ci < P.cages.length && Array.isArray(ms)) { const ok = [...new Set(ms.filter(m => Number.isInteger(m) && m > 0 && m < 512))]; if (ok.length) st.xc[ci] = ok; }
+  }
   const kt = g.kt || {};
   // games saved before kiến tạo start their wait now
   st.kt = { at: Number.isInteger(kt.at) ? Math.min(st.t, Math.max(0, kt.at)) : st.t, bonus: clampInt(kt.bonus, 0, 2000), best: clampInt(kt.best, 0, KT_MAX) };
@@ -715,7 +726,7 @@ function restore(g) {
   return st;
 }
 function snap() {
-  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, kt: S.kt, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
+  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, kt: S.kt, xc: S.xc, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
 }
 function save() {
   const g = snap(); if (!g) return;
@@ -967,9 +978,17 @@ function renderHelper() {
   cg.cells.forEach(j => { if (S.val[j]) placed |= 1 << (S.val[j] - 1); });
   const list = KS.COMBOS[k][cg.sum] || [];
   const digits = m => [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => (m >> (d - 1)) & 1);
-  let must = 511, live = 0;
-  box.innerHTML = list.map(m => { const ok = (m & placed) === placed; if (ok) { must &= m; live++; } return `<span class="combo${ok ? '' : ' off'}">${digits(m).join('')}</span>`; }).join('');
-  $('#helpTitle').textContent = `Lồng ${cg.sum} · ${k} ô · ${live} bộ còn hợp`;
+  const cut = new Set(S.xc[cageOf[i]] || []);
+  let must = 511, live = 0, nCut = 0;
+  // a combination that no longer fits the digits placed is greyed out; one the player struck out is crossed in red
+  box.innerHTML = list.map(m => {
+    const ok = (m & placed) === placed, x = ok && cut.has(m);
+    if (ok && !x) { must &= m; live++; }
+    if (x) nCut++;
+    const d = digits(m).join('');
+    return ok ? `<button type="button" class="combo${x ? ' cut' : ''}" data-m="${m}" title="${x ? 'Bấm để bỏ gạch' : 'Bấm để gạch bộ này (chỉ bạn thấy)'}" aria-pressed="${x}">${d}</button>` : `<span class="combo off">${d}</span>`;
+  }).join('');
+  $('#helpTitle').textContent = `Lồng ${cg.sum} · ${k} ô · ${live} bộ còn hợp${nCut ? ` · bạn gạch ${nCut}` : ''}`;
   const req = live ? digits(must & ~placed) : [];
   $('#must').textContent = req.length ? 'chắc chắn có: ' + req.join(', ') : '';
 }
@@ -1169,7 +1188,7 @@ function clearNotes(i, d, keep) {
 }
 // a restart starts a new round: clean board, scores and chat history stay, the ranking starts again
 function newRound() {
-  Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), kt: noKt(), rot: 0, rotAt: 0 });
+  Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), kt: noKt(), xc: {}, rot: 0, rotAt: 0 });
   // text notes go too, as newer empty ones, so the wipe reaches everyone and an older copy cannot bring them back
   if (S.tx.some(e => e && e.t)) { S.txc++; S.tx = S.tx.map(e => (e && e.t ? { t: '', v: S.txc, n: me.n, c: me.c } : e)); }
   txEdit = -1; txShut = -1;
@@ -3332,8 +3351,24 @@ function openLive() {
 
 /* command palette */
 let palItems = [], palAt = 0;
+/* theme: follow the device, or always light, or always dark; the button steps through them */
+const THEMES = { auto: { nm: 'Theo máy', ic: '<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11A5.5 5.5 0 0 0 8 2.5z" fill="currentColor"/>' },
+  light: { nm: 'Sáng', ic: '<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.8M8 12.7v1.8M1.5 8h1.8M12.7 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3"/>' },
+  dark: { nm: 'Tối', ic: '<path d="M13.5 9.8A5.8 5.8 0 0 1 6.2 2.5a5.8 5.8 0 1 0 7.3 7.3z"/>' } };
+const themeNow = () => { const t = store.get('ks-theme'); return THEMES[t] ? t : 'auto'; };
+function setTheme(t) {
+  if (!THEMES[t]) t = 'auto';
+  store.set('ks-theme', t);
+  if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  $('#themeIc').innerHTML = THEMES[t].ic; $('#themeText').textContent = THEMES[t].nm;
+  const nx = { auto: 'light', light: 'dark', dark: 'auto' }[t];
+  $('#themeBtn').title = $('#themeBtn').ariaLabel = `Giao diện: ${THEMES[t].nm}. Bấm để chuyển sang ${THEMES[nx].nm.toLowerCase()}`;
+  // the picture importer paints with the theme's colours
+  if (typeof impOpen === 'function' && impOpen() && IM.G) { impDrawSrc(); impDrawPv(); }
+}
 function commands(q) {
   const code = parseCode(q), list = [];
+  for (const t of Object.keys(THEMES)) if (t !== themeNow()) list.push({ t: `Giao diện: ${THEMES[t].nm.toLowerCase()}`, run: () => setTheme(t) });
   if (code) list.push({ t: `${isDraw(code) ? 'Vào phòng vẽ' : 'Mở đề'} ${shownCode(code)}`, run: () => openCode(code) });
   if (DR && myPart() >= 0) list.push({ t: 'Vẽ: nộp phần đang vẽ', run: submitPart });
   if (DR) list.push({ t: 'Vẽ: đổi đề vẽ', run: nextIdea }, { t: 'Vẽ: hoàn tác nét', k: 'Ctrl+Z', run: undoDraw }, { t: 'Vẽ: tải tranh (PNG)', run: savePng });
@@ -3381,6 +3416,16 @@ $('#txIn').addEventListener('keydown', e => {
 // leaving the box any other way (a tap on the board, another control) keeps what was written
 $('#txIn').addEventListener('focusout', e => { if (!$('#txPop').contains(e.relatedTarget)) commitTx(true); });
 $('#stNote').onclick = toggleNote; $('#stTime').onclick = togglePause; $('#stCode').onclick = copyCode; $('#stRemote').onclick = openLive;
+// strike a cage combination out, or back in
+$('#combos').addEventListener('click', e => {
+  const b = e.target.closest('button[data-m]'); if (!b || !P || !S || S.sel < 0 || cageOf[S.sel] < 0) return;
+  const c = cageOf[S.sel], m = +b.dataset.m, xs = new Set(S.xc[c] || []);
+  if (xs.has(m)) xs.delete(m); else xs.add(m);
+  if (xs.size) S.xc[c] = [...xs]; else delete S.xc[c];
+  save(); renderHelper();
+});
+$('#themeBtn').onclick = () => setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[themeNow()]);
+setTheme(themeNow());
 $('#newBtn').onclick = () => (DR ? loadDraw(randomCode(DR.l)) : loadCode(randomCode(P ? P.level : 'c')));
 $('#draws').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) loadDraw(randomCode(b.dataset.l)); });
 $('#ideaBtn').onclick = nextIdea;
