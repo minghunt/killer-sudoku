@@ -88,6 +88,8 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .combos button.combo:hover{background:var(--btn2h)}
 .combo.cut{opacity:.4;text-decoration:line-through;text-decoration-color:var(--err);text-decoration-thickness:2px}
 .must{margin:6px 0 0;color:var(--num);font-family:var(--mono)}
+/* struck-out sets sit on top, the ones still in play together under a line */
+.combos .cbr{flex-basis:100%;height:0;border-top:1px dashed var(--line)}
 /* combination calculator: n different digits from 1 to 9 with a sum, some digits left out, some required */
 .cf{display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;margin-top:4px}
 .cf label{display:flex;flex-direction:column;gap:2px;color:var(--muted);font-size:12px}
@@ -148,7 +150,14 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tx{position:absolute;top:0;right:0;z-index:3;display:none;width:0;height:0;border-style:solid;border-width:0 max(8px,calc(var(--cell,40px)*.22)) max(8px,calc(var(--cell,40px)*.22)) 0;border-color:transparent var(--txc,var(--combo)) transparent transparent;pointer-events:none}
 .hastx .tx{display:block}
 /* a cage with a note: a dot in the writer's colour after the cage sum */
-.hascx .sum::after{content:'';display:inline-block;width:.6em;height:.6em;margin-left:.15em;border-radius:50%;background:var(--cxc,var(--combo));vertical-align:.05em}
+/* drawn cages: an outline in the writer's colour just inside the cells' edges; while drawing, the chosen cells are
+   tinted in my colour and a drag over the board does not scroll the page */
+.grp{fill:none;stroke-linecap:square;opacity:.85}
+.grp.on,.grp.draft{opacity:1}
+.board.gdraw{touch-action:none}
+.board.gdraw .cell{cursor:cell}
+.cell.gd{box-shadow:inset 0 0 0 100vmax color-mix(in srgb,var(--gdc) 22%,transparent)}
+.cell.gd.peer{box-shadow:inset 0 0 0 2px var(--pc),inset 0 0 0 100vmax color-mix(in srgb,var(--gdc) 22%,transparent)}
 .txpop .txv{position:relative}
 .txpop .txv>.bx{position:absolute;top:-2px;right:-4px;width:24px;height:24px;border:0;border-radius:2px;background:none;color:var(--muted);font-size:16px;line-height:1}
 .txpop .txv>.bx:hover{background:var(--hover);color:var(--ink)}
@@ -471,7 +480,7 @@ body{overflow:auto}
       <li>Chế độ ác quỷ: bàn tự quay 90° theo chiều kim đồng hồ sau mỗi khoảng thời gian, bàn của cả nhóm quay cùng lúc (kể cả khi tạm dừng); 3 giây trước khi quay, viền bàn nháy đỏ.</li>
       <li>Combo: điền đúng liên tiếp, mỗi ô cách ô trước dưới 15 giây, thì từ ô thứ 2 trong chuỗi mỗi ô được thưởng thêm +1. Điền sai là mất combo. Chặng cuối (bàn còn 20 ô chưa đúng trở xuống) không tính combo nữa.</li>
       <li>Kiến tạo: cả nhóm cứ 30 giây chưa có số đúng mới thì ô đúng tiếp theo được thêm +1 (tối đa +10), ai tìm ra thì người đó được. Thời gian chỉ tính lúc bạn đang mở bàn cờ và không tạm dừng.</li>
-      <li>Chú thích (phím <kbd>T</kbd>): viết chữ cho một ô hoặc cả lồng, cả nhóm cùng thấy. Lồng có chú thích có chấm màu cạnh tổng, chạm ô nào trong lồng cũng mở được.</li>
+      <li>Chú thích (phím <kbd>T</kbd>): viết chữ cho một ô, hoặc bấm Vẽ lồng rồi chạm hay kéo qua các ô để khoanh một lồng của riêng bạn và chú thích cho cả lồng đó. Cả nhóm cùng thấy; lồng tự vẽ có viền màu của người vẽ, chạm ô nào trong lồng cũng xem được.</li>
       <li>Chia sẻ ghi chú: bấm Chia sẻ ghi chú của bạn (dưới bảng xếp hạng) để người cùng giải xem được số nhỏ bạn ghi. Người khác bấm Xem để hiện ghi chú đó trên bàn của mình bằng màu của bạn, bấm Chép về để lấy vào ghi chú riêng (Hoàn tác được).</li>
       <li>Tính tổ hợp: chọn số ô, nhập tổng, bấm các số không có và phải có để xem mọi bộ số khác nhau từ 1 đến 9 còn hợp; bấm Theo lồng để lấy số ô và tổng của lồng đang chọn.</li>
       <li>Viền màu trên ô là chỗ người giải chung đang đứng; rê chuột (hoặc chạm) vào ô đó để xem tên.</li>
@@ -493,7 +502,7 @@ body{overflow:auto}
           <svg id="cages" aria-hidden="true"></svg>
           <div class="txpop" id="txPop" role="dialog" aria-label="Chú thích" hidden>
             <div class="txv"><button type="button" class="bx" id="txX" title="Đóng (Esc)" aria-label="Đóng">×</button><div id="txList"></div></div>
-            <div class="txe"><div class="txh"><b id="txHead"></b><span class="txsc" id="txSc" role="group" aria-label="Chú thích cho"><button type="button" data-sc="cell">Ô này</button><button type="button" data-sc="cage">Cả lồng</button></span></div><textarea class="inp" id="txIn" rows="2" maxlength="80" placeholder="Viết chú thích cho ô này (cả nhóm cùng thấy)…" aria-label="Chú thích cho ô"></textarea><div class="txb"><span class="txn" id="txN"></span><button type="button" class="btn sec2" id="txNo">Huỷ</button><button type="button" class="btn" id="txOk">Lưu</button></div></div>
+            <div class="txe"><div class="txh"><b id="txHead"></b><span class="txsc" id="txSc" role="group" aria-label="Chú thích cho"><button type="button" data-sc="cell">Ô này</button><button type="button" data-sc="grp" title="Khoanh các ô của một lồng do bạn vẽ (bấm lại để vẽ lại)">Vẽ lồng</button></span></div><textarea class="inp" id="txIn" rows="2" maxlength="80" placeholder="Viết chú thích cho ô này (cả nhóm cùng thấy)…" aria-label="Chú thích cho ô"></textarea><div class="txb"><span class="txn" id="txN"></span><button type="button" class="btn sec2" id="txNo">Huỷ</button><button type="button" class="btn" id="txOk">Lưu</button></div></div>
           </div>
           <div class="veil" id="veil"></div>
         </div>
@@ -584,7 +593,7 @@ const levelOf = code => code.split('-')[0].toLowerCase();
 const lvCol = l => LVCOL[l.slice(-1)] || LVCOL.c;
 const HINTS = 3, ARTIFACT = 'https://claude.ai/artifact/98ikQNmyeywyMrsP4SyTPZ';
 // bumped when what players share changes; a mate with a lower number (or none) runs an older copy of the page
-const BUILD = 15;
+const BUILD = 16;
 // Address of a self-hosted copy (e.g. 'https://name.netlify.app/'). When set, invite links point there and the
 // claude.ai page offers to open it, since on claude.ai only the owner's organization and invited people can join.
 const MIRROR = 'https://minghunt.github.io/killer-sudoku/';
@@ -617,7 +626,10 @@ let P = null, S = null, hotGame = null, generating = '', loadTok = 0, noteMode =
 // text notes: the cell being written (-1: none), and the cell whose note box the player closed
 // txEdit: the cell whose note is being written (-1: none), txScope: for that cell or its whole cage,
 // txShut: the notes the player closed at this cell ('' none), so they stay closed until something changes
-let txEdit = -1, txScope = 'cell', txShut = '';
+let txEdit = -1, txScope = 'cell', txShut = '', txGrp = null;
+// drawing a cage: gDraw = { id (when drawing an existing one again), cells, at (the cell the note box is for),
+// text (typed so far) }; gDrag is a drag over the board adding cells, or taking them away when it starts on one
+let gDraw = null, gDrag = null;
 // pencil marks shared on request: mine go out with my presence while sharing is on; peek is the mate ({ u, n })
 // whose marks the board shows in place of mine, until they stop sharing or leave, or I go back to mine
 let shareNotes = store.get('ks-share-notes') === 1, peek = null;
@@ -721,7 +733,7 @@ function genAsync(level, num) {
 
 /* ---------- state, saving ---------- */
 function freshState() {
-  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), cx: Array(P.cages.length).fill(null), txc: 0, kt: noKt(), xc: {} };
+  return { val: P.givens.slice(), ver: Array(81).fill(0), notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, clock: 0, done: false, paused: false, rec: false, sel: 40, hist: [], la: null, myOk: [], sc: {}, lv: { n: prefLives(), v: 0, t: Date.now() }, watch: false, cb: noCombo(), dv: { n: prefDevil(), v: 0, t: Date.now() }, rot: 0, rotAt: 0, tx: Array(81).fill(null), gx: {}, txc: 0, kt: noKt(), xc: {} };
 }
 function cleanSc(o) {
   const out = {};
@@ -768,11 +780,16 @@ function restore(g) {
   st.done = st.val.every((v, i) => v === P.solution[i]);
   if (st.done) st.rot = 0;
   if (Array.isArray(g.tx) && g.tx.length === 81) g.tx.forEach((e, i) => { const n = cleanTx(e); if (n) { st.tx[i] = n; st.txc = Math.max(st.txc, n.v); } });
-  if (Array.isArray(g.cx) && g.cx.length === P.cages.length) g.cx.forEach((e, k) => { const n = cleanTx(e); if (n) { st.cx[k] = n; st.txc = Math.max(st.txc, n.v); } });
+  if (Array.isArray(g.gx)) for (const q of g.gx.slice(0, 200)) {
+    const cells = Array.isArray(q) && GID.test(q[0]) ? decCells(q[2]) : null, e = cells && cleanTx([q[1], q[3], q[4], q[5]]);
+    if (e) { e.cells = cells; st.gx[q[0]] = e; st.txc = Math.max(st.txc, e.v); }
+  }
+  // cage notes from the build before drawn cages: each becomes a drawn cage on its cage
+  if (Array.isArray(g.cx) && g.cx.length === P.cages.length) g.cx.forEach((q, k) => { const e = cleanTx(q); if (e && !st.gx['k' + k]) { e.cells = P.cages[k].cells.slice().sort((a, b) => a - b); st.gx['k' + k] = e; st.txc = Math.max(st.txc, e.v); } });
   return st;
 }
 function snap() {
-  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, kt: S.kt, xc: S.xc, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), cx: S.cx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), at: Date.now() } : null;
+  return P && S ? { code: P.code, val: S.val.slice(), ver: S.ver.slice(), notes: S.notes.slice(), mis: S.mis, hints: S.hints, t: S.t, clock: S.clock, done: S.done, ok: S.myOk.slice(), sc: S.sc, lv: S.lv, cb: S.cb, kt: S.kt, xc: S.xc, dv: S.dv, rot: S.rot, rotAt: S.rotAt, tx: S.tx.map(e => (e ? [e.v, e.t, e.n, e.c] : 0)), gx: Object.entries(S.gx).map(([id, g]) => [id, g.v, encCells(g.cells), g.t, g.n, g.c]), at: Date.now() } : null;
 }
 function save() {
   const g = snap(); if (!g) return;
@@ -801,7 +818,7 @@ async function loadCode(code) {
   boardEl.setAttribute('aria-label', `Bàn ${P.classic ? 'Sudoku cổ điển' : 'Killer Sudoku'} 9 × 9. Phím mũi tên để di chuyển, phím 1 đến 9 để điền.`);
   const saves = store.get('ks-saves-v1') || {};
   S = restore(hotGame && hotGame.code === P.code ? hotGame : saves[P.code]) || freshState();
-  txEdit = -1; txShut = '';
+  txEdit = -1; txShut = ''; txGrp = null; gDraw = gDrag = null;
   hotGame = null; inRoom = new Map(); lastAct = new Map(); seenMsg = new Map(); chat = []; wasOver = false; liveCombo = new Map(); peek = null;
   setHash(P.code); save();
   log(`Mở đề ${shownCode(P.code)} (${LV[P.level].name})`);
@@ -851,7 +868,46 @@ function drawSvg() {
   svg.setAttribute('viewBox', `0 0 ${W} ${W}`);
   svg.innerHTML = `<path class="g1" d="${g1}"/><path class="g3" d="${g3}"/>${paths}`;
   cagePaths = [...svg.querySelectorAll('.cage')];
-  markCage();
+  markCage(); drawGrps();
+}
+// the outline of a set of cells as the board is shown after rot quarter turns, p of a cell inside their edges
+function ringOf(set, rot, p) {
+  const at = new Int16Array(81);
+  for (let i = 0; i < 81; i++) at[slotOf(i, rot)] = i;
+  const f = (b, s, a, d) => (a ? (d ? b + s * p : b) : b - s * p), In = (r, c) => r >= 0 && r < 9 && c >= 0 && c < 9 && set.has(at[r * 9 + c]);
+  const join = L => {
+    L.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const out = [];
+    for (const s of L) { const q = out[out.length - 1]; if (q && Math.abs(q[0] - s[0]) < 1e-9 && s[1] <= q[2] + 1e-9) q[2] = Math.max(q[2], s[2]); else out.push(s.slice()); }
+    return out;
+  };
+  const H = [], V = [];
+  for (const i of set) {
+    const s = slotOf(i, rot), r = (s / 9) | 0, c = s % 9;
+    if (!In(r - 1, c)) H.push([r + p, f(c, -1, In(r, c - 1), In(r - 1, c - 1)), f(c + 1, 1, In(r, c + 1), In(r - 1, c + 1))]);
+    if (!In(r + 1, c)) H.push([r + 1 - p, f(c, -1, In(r, c - 1), In(r + 1, c - 1)), f(c + 1, 1, In(r, c + 1), In(r + 1, c + 1))]);
+    if (!In(r, c - 1)) V.push([c + p, f(r, -1, In(r - 1, c), In(r - 1, c - 1)), f(r + 1, 1, In(r + 1, c), In(r + 1, c - 1))]);
+    if (!In(r, c + 1)) V.push([c + 1 - p, f(r, -1, In(r - 1, c), In(r - 1, c + 1)), f(r + 1, 1, In(r + 1, c), In(r + 1, c + 1))]);
+  }
+  return { H: join(H), V: join(V) };
+}
+// drawn cages over the board, each in its writer's colour and bolder when it holds the chosen cell; the cage being
+// drawn is dashed, in my colour
+function drawGrps() {
+  if (!P || !S || DR) return;
+  const W = boardEl.clientWidth; if (!W) return;
+  const rot = Math.max(0, shownRot), sel = S.sel, list = Object.entries(S.gx).filter(([, g]) => g.t).sort((a, b) => a[1].v - b[1].v);
+  const key = JSON.stringify([W, rot, sel, list.map(([id, g]) => [id, g.v, g.c]), gDraw && [...gDraw.cells].sort((a, b) => a - b), me.c]);
+  let gg = svg.querySelector('.grps');
+  if (gg && svg._gk === key) return;
+  svg._gk = key;
+  const C = W / 9, q = v => (v * C).toFixed(1), w = Math.max(2, C * 0.05).toFixed(1), w2 = Math.max(3, C * 0.08).toFixed(1);
+  const path = sg => { let d = ''; for (const [y, x1, x2] of sg.H) d += `M${q(x1)} ${q(y)}H${q(x2)}`; for (const [x, y1, y2] of sg.V) d += `M${q(x)} ${q(y1)}V${q(y2)}`; return d; };
+  let h = '';
+  for (const [, g] of list) { const set = new Set(g.cells), on = set.has(sel); h += `<path class="grp${on ? ' on' : ''}" stroke="${COLORS[g.c]}" stroke-width="${on ? w2 : w}" d="${path(ringOf(set, rot, 0.045))}"/>`; }
+  if (gDraw && gDraw.cells.size) h += `<path class="grp draft" stroke="${COLORS[me.c]}" stroke-width="${w2}" stroke-dasharray="${q(0.14)} ${q(0.09)}" d="${path(ringOf(gDraw.cells, rot, 0.045))}"/>`;
+  if (!gg) { gg = document.createElementNS('http://www.w3.org/2000/svg', 'g'); gg.setAttribute('class', 'grps'); svg.append(gg); }
+  gg.innerHTML = h;
 }
 // put every cell where the current turn of the board shows it; animate = play the quarter turn
 function placeCells(animate) {
@@ -917,10 +973,9 @@ function render() {
     if (clash.has(i)) k += ' clash';
     if (heads.has(i)) k += ' head';
     if (pm) k += ' peer' + (slotOf(i, shownRot) < 9 ? ' fb' : '');
-    const tx = S.tx[i] && S.tx[i].t ? S.tx[i] : null, cx = heads.has(i) && cageOf[i] >= 0 ? cageNote(cageOf[i]) : null;
+    const tx = S.tx[i] && S.tx[i].t ? S.tx[i] : null;
     if (tx) k += ' hastx';
-    if (cx) k += ' hascx';
-    if (c._cx !== (cx ? cx.c : -1)) { c._cx = cx ? cx.c : -1; c.style.setProperty('--cxc', cx ? COLORS[cx.c] : ''); }
+    if (gDraw && gDraw.cells.has(i)) k += ' gd';
     if (c.className !== k) c.className = k;
     const tk = tx ? tx.c + ':' + tx.n + ': ' + tx.t : '';
     if (c._tx !== tk) { c._tx = tk; c.style.setProperty('--txc', tx ? COLORS[tx.c] : ''); c.title = tx ? `${tx.n}: ${tx.t}` : ''; }
@@ -928,7 +983,8 @@ function render() {
     const h = cellHTML(i, pk);
     if (c._h !== h) { c._h = h; c.children[1].innerHTML = h; }
   }
-  markCage(); renderTx();
+  boardEl.classList.toggle('gdraw', !!gDraw); boardEl.style.setProperty('--gdc', COLORS[me.c]);
+  markCage(); drawGrps(); renderTx();
   const cnt = Array(10).fill(0);
   for (let i = 0; i < 81; i++) if (S.val[i] && S.val[i] === P.solution[i]) cnt[S.val[i]]++;
   padBtns.forEach((b, k) => { const left = 9 - cnt[k + 1]; b.lastChild.textContent = left ? String(left) : ''; b.classList.toggle('full', !left); });
@@ -1032,13 +1088,15 @@ function renderHelper() {
   const cut = new Set(S.xc[cageOf[i]] || []);
   let must = 511, live = 0, nCut = 0;
   // a combination that no longer fits the digits placed is greyed out; one the player struck out is crossed in red
-  box.innerHTML = list.map(m => {
-    const ok = (m & placed) === placed, x = ok && cut.has(m);
+  // struck-out sets (by the digits placed, or by hand) on top, the ones still in play together underneath
+  const top = [], rest = [];
+  for (const m of list) {
+    const ok = (m & placed) === placed, x = ok && cut.has(m), d = digits(m).join('');
     if (ok && !x) { must &= m; live++; }
     if (x) nCut++;
-    const d = digits(m).join('');
-    return ok ? `<button type="button" class="combo${x ? ' cut' : ''}" data-m="${m}" title="${x ? 'Bấm để bỏ gạch' : 'Bấm để gạch bộ này (chỉ bạn thấy)'}" aria-pressed="${x}">${d}</button>` : `<span class="combo off">${d}</span>`;
-  }).join('');
+    (ok && !x ? rest : top).push(ok ? `<button type="button" class="combo${x ? ' cut' : ''}" data-m="${m}" title="${x ? 'Bấm để bỏ gạch' : 'Bấm để gạch bộ này (chỉ bạn thấy)'}" aria-pressed="${x}">${d}</button>` : `<span class="combo off">${d}</span>`);
+  }
+  box.innerHTML = top.join('') + (top.length && rest.length ? '<i class="cbr"></i>' : '') + rest.join('');
   $('#helpTitle').textContent = `Lồng ${cg.sum} · ${k} ô · ${live} bộ còn hợp${nCut ? ` · bạn gạch ${nCut}` : ''}`;
   const req = live ? digits(must & ~placed) : [];
   $('#must').textContent = req.length ? 'chắc chắn có: ' + req.join(', ') : '';
@@ -1216,7 +1274,10 @@ function renderBar() {
   let key = '', text = '', act = null;
   const ms = mates(), old = ms.filter(([, x]) => !(x.p.bv >= BUILD)).map(([, x]) => nameOf(x.p)), newer = ms.some(([, x]) => Number.isInteger(x.p.bv) && x.p.bv > BUILD);
   const pk = peekOf(), sh = S && !DR && !pk ? sharers() : [], shKey = 'share:' + sh.map(x => x.u).join();
-  if (pk) {
+  if (gDraw && S && !DR) {
+    key = 'gdraw'; act = { gdraw: 1 };
+    text = `Vẽ lồng: chạm hoặc kéo qua các ô để thêm, chạm ô đã chọn để bỏ · đã chọn ${gDraw.cells.size} ô`;
+  } else if (pk) {
     key = 'peek'; text = `Đang xem ghi chú của ${pk.n} (số nhỏ màu của ${pk.n}). Ghi chú của bạn vẫn còn, chỉ tạm ẩn.`; act = { peek: 1 };
   } else if (newer && !barOff.has('newer')) {
     key = 'newer'; text = 'Đã có bản mới của trang. Tải lại để dùng cùng bản với cả nhóm.'; act = { t: 'Tải lại', reload: 1 };
@@ -1253,7 +1314,10 @@ function renderBar() {
   const btns = [];
   if (act && act.href) { const a = el('a', 'btn', act.t); a.href = act.href; a.target = '_blank'; a.rel = 'noopener'; btns.push(a); }
   else if (act && act.reload) { const b = el('button', 'btn', act.t); b.type = 'button'; b.dataset.reload = '1'; btns.push(b); }
-  else if (act && act.peek) {
+  else if (act && act.gdraw) {
+    const ok = el('button', 'btn', 'Xong'), no = el('button', 'btn sec2', 'Huỷ');
+    ok.type = no.type = 'button'; ok.dataset.gok = '1'; no.dataset.gno = '1'; btns.push(ok, no);
+  } else if (act && act.peek) {
     const c = el('button', 'btn', 'Chép về ghi chú của bạn'), q = el('button', 'btn sec2', 'Thôi xem');
     c.type = q.type = 'button'; c.dataset.copy = '1'; q.dataset.unpeek = '1'; btns.push(c, q);
   } else if (act && act.share) for (const x of act.share) { const b = el('button', 'btn', act.share.length > 1 ? 'Xem của ' + x.n : 'Xem'); b.type = 'button'; b.dataset.peek = x.u; btns.push(b); }
@@ -1281,6 +1345,7 @@ function log(text, color, who) {
 const ready = () => P && S && !generating && !S.paused && !S.done;
 function canAct() {
   if (!ready()) return false;
+  if (gDraw) { toast('Đang vẽ lồng: bấm Xong hoặc Huỷ trước đã'); return false; }
   if (iOut()) { toast(`Bạn đã hết ${livesText(S.lv.n)}: chỉ xem và chat được`); return false; }
   return true;
 }
@@ -1297,12 +1362,13 @@ function clearNotes(i, d, keep) {
 function newRound() {
   Object.assign(S, { notes: Array(81).fill(0), mis: 0, hints: 0, t: 0, done: false, rec: false, look: false, hist: [], myOk: [], sc: {}, watch: false, cb: noCombo(), kt: noKt(), xc: {}, rot: 0, rotAt: 0 });
   // text notes go too, as newer empty ones, so the wipe reaches everyone and an older copy cannot bring them back
-  if (S.tx.some(e => e && e.t) || S.cx.some(e => e && e.t)) {
+  if (S.tx.some(e => e && e.t) || Object.values(S.gx).some(g => g.t)) {
     S.txc++;
     const wipe = e => (e && e.t ? { t: '', v: S.txc, n: me.n, c: me.c } : e);
-    S.tx = S.tx.map(wipe); S.cx = S.cx.map(wipe);
+    S.tx = S.tx.map(wipe);
+    for (const id in S.gx) if (S.gx[id].t) S.gx[id] = { ...wipe(S.gx[id]), cells: S.gx[id].cells };
   }
-  txEdit = -1; txShut = '';
+  txEdit = -1; txShut = ''; txGrp = null; gDraw = gDrag = null;
 }
 function checkWin() {
   const full = S.val.every((v, i) => v === P.solution[i]);
@@ -1493,78 +1559,119 @@ function copyPeek() {
 }
 
 /* ---------- text notes ----------
-   One note per cell and one per cage, shared with everyone on the puzzle like the board: the newest version wins
-   (on a tie, the larger text, then the larger name), and a deleted note stays as an empty one so an older copy
-   cannot return. A cage note shows from any of its cells. */
+   One note per cell, and notes on cages the players draw themselves (any cells, outlined in the writer's colour),
+   shared with everyone on the puzzle like the board: the newest version wins (on a tie, the larger text, then the
+   larger name), and a deleted note stays as an empty one so an older copy cannot return. */
 const cleanTx = e => {
   if (!Array.isArray(e) || !Number.isInteger(e[0]) || e[0] < 1 || e[0] > 1e9) return null;
   return { v: e[0], t: clean(e[1], TXMAX), n: clean(e[2], 24) || 'Ẩn danh', c: colorOf({ c: e[3] }) };
 };
 const txOn = () => P && S && !DR && !generating && !S.paused && !(S.done && !S.look);
-const cageNote = k => (S.cx[k] && S.cx[k].t ? S.cx[k] : null);
 const cellNote = i => (S.tx[i] && S.tx[i].t ? S.tx[i] : null);
-const cageName = k => { const cg = P.cages[k]; return `lồng ${cg.sum} (${cg.cells.length} ô)`; };
-// the note being written at cell i in a scope: the cell's own, or its cage's
-const noteAt = (i, sc) => (sc === 'cage' ? (cageOf[i] >= 0 ? S.cx[cageOf[i]] : null) : S.tx[i]);
-// what shows at cell i: its cage's note, then its own
+// drawn cages: S.gx[id] = { cells, t, v, n, c }; their cells travel as two base-36 characters a cell
+const GID = /^[a-z0-9]{1,12}$/;
+const encCells = a => a.map(i => i.toString(36).padStart(2, '0')).join('');
+function decCells(t) {
+  if (typeof t !== 'string' || !/^(?:[0-9a-z]{2}){2,81}$/.test(t)) return null;
+  const a = [];
+  for (let k = 0; k < t.length; k += 2) { const i = parseInt(t.slice(k, k + 2), 36); if (i > 80 || a.includes(i)) return null; a.push(i); }
+  return a.sort((x, y) => x - y);
+}
+const grpName = g => `lồng tự vẽ (${g.cells.length} ô)`;
+// what shows at cell i: the drawn cages it is in, newest first, then its own note
 function notesAt(i) {
-  const out = [], k = i >= 0 && !P.classic ? cageOf[i] : -1;
-  if (k >= 0 && cageNote(k)) out.push({ sc: 'cage', e: cageNote(k), where: cageName(k) });
-  if (i >= 0 && cellNote(i)) out.push({ sc: 'cell', e: cellNote(i), where: 'ô ' + cellName(i) });
+  if (i < 0 || !S) return [];
+  const out = Object.entries(S.gx).filter(([, g]) => g.t && g.cells.includes(i)).sort((a, b) => b[1].v - a[1].v).map(([id, g]) => ({ sc: 'g:' + id, e: g, where: grpName(g) }));
+  if (cellNote(i)) out.push({ sc: 'cell', e: cellNote(i), where: 'ô ' + cellName(i) });
   return out;
 }
 const txKey = i => notesAt(i).map(x => x.sc + x.e.v).join();
-function setTx(i, t, sc = 'cell') {
-  S.txc++;
-  const e = { t, v: S.txc, n: me.n, c: me.c };
-  if (sc === 'cage') { if (cageOf[i] < 0) return; S.cx[cageOf[i]] = e; } else S.tx[i] = e;
-  save(); publish(); render();
+function setTx(i, t) { S.txc++; S.tx[i] = { t, v: S.txc, n: me.n, c: me.c }; save(); publish(); render(); }
+function setGrp(id, cells, t) { S.txc++; S.gx[id] = { cells: cells.slice().sort((a, b) => a - b), t, v: S.txc, n: me.n, c: me.c }; save(); publish(); render(); }
+function delNote(i, sc) {
+  if (!sc.startsWith('g:')) return setTx(i, '');
+  const id = sc.slice(2), g = S.gx[id];
+  if (g) setGrp(id, g.cells, '');
 }
-// open the writing box for cell i (the chosen cell by default), for the cell itself or its whole cage; without a
-// choice, a cell with no note of its own in a cage that has one opens the cage's
-function startTx(i = S ? S.sel : -1, sc) {
+// open the writing box for cell i (the chosen cell by default): for its own note, or (sc 'g:<id>') for a drawn
+// cage it is in
+function startTx(i = S ? S.sel : -1, sc = 'cell') {
   if (!txOn() || i < 0) return;
+  if (gDraw) { gDraw = gDrag = null; }
   if (txEdit >= 0 && txEdit !== i) commitTx(true);
   if (S.sel !== i) { S.sel = i; publish(); }
-  const canCage = !P.classic && cageOf[i] >= 0;
-  txScope = sc === 'cage' && canCage ? 'cage' : sc === 'cell' || !canCage ? 'cell' : !cellNote(i) && cageNote(cageOf[i]) ? 'cage' : 'cell';
+  const id = sc.startsWith('g:') ? sc.slice(2) : '', g = id && S.gx[id] && S.gx[id].t ? S.gx[id] : null;
+  txScope = g ? 'grp' : 'cell'; txGrp = g ? { id, cells: g.cells.slice() } : null;
   txEdit = i; txShut = '';
-  const inp = $('#txIn');
-  inp.value = (noteAt(i, txScope) && noteAt(i, txScope).t) || '';
+  $('#txIn').value = g ? g.t : (cellNote(i) && cellNote(i).t) || '';
+  openTxBox();
+}
+function openTxBox() {
   render();
+  const inp = $('#txIn');
   inp.focus({ preventScroll: true });
   inp.setSelectionRange(inp.value.length, inp.value.length);
   $('#txPop').scrollIntoView({ block: 'nearest' });
 }
-// close the writing box, keeping what was written or not
+// close the writing box, keeping what was written or not; an empty note deletes, a new cage needs words
 function commitTx(keep) {
   if (txEdit < 0) return;
-  const i = txEdit, sc = txScope, t = clean($('#txIn').value, TXMAX), o = noteAt(i, sc), old = (o && o.t) || '';
-  txEdit = -1;
-  if (keep && t !== old) setTx(i, t, sc);
+  const i = txEdit, t = clean($('#txIn').value, TXMAX), G = txScope === 'grp' ? txGrp : null;
+  txEdit = -1; txScope = 'cell'; txGrp = null;
+  if (G) {
+    const o = G.id ? S.gx[G.id] : null, live = o && o.t ? o : null;
+    if (keep && (t || live) && (!live || t !== live.t || G.cells.join() !== live.cells.join())) return setGrp(G.id || Math.random().toString(36).slice(2, 10), G.cells, t);
+    return render();
+  }
+  const o = cellNote(i);
+  if (keep && t !== ((o && o.t) || '')) setTx(i, t);
   else render();
 }
-// switch the writing box between the cell and its cage; what was typed stays in the box
+// the switch in the writing box: back to the cell's own note, or draw a cage (again); typed words come along
 function scopeTx(sc) {
-  if (txEdit < 0 || sc === txScope || (sc === 'cage' && (P.classic || cageOf[txEdit] < 0))) return;
-  const inp = $('#txIn'), was = noteAt(txEdit, txScope), typed = inp.value !== ((was && was.t) || '');
-  txScope = sc;
-  if (!typed) { const e = noteAt(txEdit, sc); inp.value = (e && e.t) || ''; }
+  if (txEdit < 0) return;
+  const inp = $('#txIn'), own = cellNote(txEdit);
+  if (sc === 'grp') return startDraw(txEdit, txScope === 'grp' ? txGrp : null, txScope === 'grp' || inp.value !== ((own && own.t) || '') ? inp.value : '');
+  if (txScope !== 'grp') return;
+  const was = txGrp && txGrp.id ? S.gx[txGrp.id] : null, typed = inp.value !== ((was && was.t) || '');
+  txScope = 'cell'; txGrp = null;
+  if (!typed) inp.value = (own && own.t) || '';
   renderTx(); inp.focus({ preventScroll: true });
+}
+// draw a cage from cell i (or again, the cells of grp): taps and drags on the board pick its cells
+function startDraw(i, grp, text) {
+  if (!txOn() || i < 0) return;
+  txEdit = -1; txScope = 'cell'; txGrp = null;
+  gDraw = { id: grp ? grp.id : null, cells: new Set(grp ? grp.cells : [i]), at: i, text: text || '' };
+  boardEl.focus({ preventScroll: true });
+  render();
+}
+function drawCell(i, add) { if (!gDraw || !(i >= 0 && i < 81)) return; if (add) gDraw.cells.add(i); else gDraw.cells.delete(i); render(); }
+// done drawing: on to the words for the cage, its box on the cell it started from (or its top-left cell)
+function endDraw(ok) {
+  const d = gDraw; if (!d) return;
+  if (ok && d.cells.size < 2) return toast('Lồng cần ít nhất 2 ô: chạm hoặc kéo qua thêm ô');
+  gDraw = gDrag = null;
+  if (!ok || !txOn()) return render();
+  const cells = [...d.cells].sort((a, b) => a - b), rot = Math.max(0, shownRot);
+  const at = d.cells.has(d.at) ? d.at : cells.reduce((h, j) => (slotOf(j, rot) < slotOf(h, rot) ? j : h), cells[0]);
+  if (S.sel !== at) { S.sel = at; publish(); }
+  txScope = 'grp'; txGrp = { id: d.id, cells }; txEdit = at; txShut = '';
+  $('#txIn').value = d.text;
+  openTxBox();
 }
 function renderTx() {
   const box = $('#txPop'), i = txEdit >= 0 ? txEdit : S ? S.sel : -1, list = i >= 0 && S && txEdit < 0 ? notesAt(i) : [];
-  if (!txOn() || i < 0 || (txEdit < 0 && (!list.length || txShut === txKey(i)))) { box.hidden = true; return; }
+  if (!txOn() || gDraw || i < 0 || (txEdit < 0 && (!list.length || txShut === txKey(i)))) { box.hidden = true; return; }
   box.hidden = false;
   box.classList.toggle('edit', txEdit >= 0);
   if (txEdit >= 0) {
-    const canCage = !P.classic && cageOf[i] >= 0;
+    const grp = txScope === 'grp' && txGrp;
     box.style.setProperty('--txc', COLORS[me.c]);
-    // with the cell/cage switch beside it the heading is short, so it fits a phone
-    $('#txHead').textContent = !canCage ? `Chú thích ô ${cellName(i)}` : txScope === 'cage' ? `Lồng ${P.cages[cageOf[i]].sum} (${P.cages[cageOf[i]].cells.length} ô)` : `Ô ${cellName(i)}`;
-    $('#txSc').hidden = !canCage;
-    $('#txSc').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sc === txScope)));
-    $('#txIn').placeholder = txScope === 'cage' ? 'Viết chú thích cho cả lồng này (cả nhóm cùng thấy)…' : 'Viết chú thích cho ô này (cả nhóm cùng thấy)…';
+    // with the switch beside it the heading is short, so it fits a phone
+    $('#txHead').textContent = grp ? `Lồng tự vẽ (${txGrp.cells.length} ô)` : `Ô ${cellName(i)}`;
+    $('#txSc').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sc === (grp ? 'grp' : 'cell'))));
+    $('#txIn').placeholder = grp ? 'Viết chú thích cho lồng này, vd: tổng 15 (cả nhóm cùng thấy)…' : 'Viết chú thích cho ô này (cả nhóm cùng thấy)…';
     $('#txN').textContent = `${$('#txIn').value.length}/${TXMAX}`;
   } else {
     box.style.setProperty('--txc', COLORS[list[0].e.c]);
@@ -1593,19 +1700,28 @@ function renderTx() {
 // notes from a mate's state; the ones that change are told in the log, except from someone who just came in
 function mergeTx(p, quiet) {
   let ch = false, last = '';
-  // cell notes come in x, cage notes in y
-  for (const [list, arr, n, name] of [[p.x, S.tx, 81, cellName], [p.y, S.cx, S.cx.length, cageName]]) {
-    if (!Array.isArray(list)) continue;
-    for (const q of list.slice(0, 81)) {
-      if (!Array.isArray(q) || !Number.isInteger(q[0]) || q[0] < 0 || q[0] >= n) continue;
-      const i = q[0], e = cleanTx(q.slice(1)), o = arr[i];
-      if (!e || (o && (e.v < o.v || (e.v === o.v && (e.t < o.t || (e.t === o.t && e.n <= o.n)))))) continue;
-      arr[i] = e; S.txc = Math.max(S.txc, e.v); ch = true;
-      if (!quiet && e.t !== ((o && o.t) || '')) {
-        last = e.t ? `${e.n} chú thích ${name(i)}: ${e.t}` : `${e.n} xoá chú thích ở ${name(i)}`;
-        log(last, COLORS[e.c]);
-      }
-    }
+  const newer = (e, o) => !o || e.v > o.v || (e.v === o.v && (e.t > o.t || (e.t === o.t && e.n > o.n)));
+  const tell = (e, o, where) => {
+    if (quiet || e.t === ((o && o.t) || '')) return;
+    last = e.t ? `${e.n} chú thích ${where}: ${e.t}` : `${e.n} xoá chú thích ở ${where}`;
+    log(last, COLORS[e.c]);
+  };
+  // cell notes come in x as [cell, v, text, name, colour]
+  if (Array.isArray(p.x)) for (const q of p.x.slice(0, 81)) {
+    if (!Array.isArray(q) || !Number.isInteger(q[0]) || q[0] < 0 || q[0] > 80) continue;
+    const i = q[0], e = cleanTx(q.slice(1)), o = S.tx[i];
+    if (!e || !newer(e, o)) continue;
+    S.tx[i] = e; S.txc = Math.max(S.txc, e.v); ch = true; tell(e, o, cellName(i));
+  }
+  // drawn cages in z as [id, v, cells, text, name, colour]; a mate on the build before sends cage notes in y,
+  // taken as drawn cages on those cages
+  const gs = Array.isArray(p.z) ? p.z.slice(0, 60) : [];
+  if (Array.isArray(p.y)) for (const q of p.y.slice(0, 81)) if (Array.isArray(q) && Number.isInteger(q[0]) && P.cages[q[0]]) gs.push(['k' + q[0], q[1], encCells(P.cages[q[0]].cells), q[2], q[3], q[4]]);
+  for (const q of gs) {
+    if (!Array.isArray(q) || !GID.test(q[0])) continue;
+    const cells = decCells(q[2]), e = cells && cleanTx([q[1], q[3], q[4], q[5]]), o = S.gx[q[0]];
+    if (!e || !newer(e, o)) continue;
+    e.cells = cells; S.gx[q[0]] = e; S.txc = Math.max(S.txc, e.v); ch = true; tell(e, o, grpName(e));
   }
   if (last && !inView($('#log'))) toast(last);
   return ch;
@@ -1711,19 +1827,20 @@ function syncPeers() {
 }
 function presenceObj() {
   if (DR) return drawPresence();
-  const x = [], y = [], order = (a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[1] - b[1];
+  const x = [], z = [];
   S.tx.forEach((e, i) => { if (e) x.push([i, e.v, e.t, e.n, e.c]); });
-  S.cx.forEach((e, k) => { if (e) y.push([k, e.v, e.t, e.n, e.c]); });
-  x.sort(order); y.sort(order);
-  const p = { bv: BUILD, x: x.length ? x : null, y: y.length ? y : null, nb: shareNotes ? encNotes() : null, pk: peek ? peek.u : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, vs: null, vr: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus, S.kt.bonus, S.kt.best], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
+  for (const [id, g] of Object.entries(S.gx)) z.push([id, g.v, encCells(g.cells), g.t, g.n, g.c]);
+  // deleted ones first, then the oldest: the order they are dropped in when the state is too big
+  x.sort((a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0) || a[1] - b[1]); z.sort((a, b) => (a[3] ? 1 : 0) - (b[3] ? 1 : 0) || a[1] - b[1]);
+  const p = { bv: BUILD, x: x.length ? x : null, y: null, z: z.length ? z : null, nb: shareNotes ? encNotes() : null, pk: peek ? peek.u : null, r: '', rd: null, jt: null, pt: null, nd: null, g: null, ck: null, cur: null, vs: null, vr: null, n: me.n, c: me.c, u: uid, code: P.code, s: S.sel, v: S.val.join(''), k: S.ver.map(x => x.toString(36)).join(','), f: filled(), d: S.done ? 1 : 0, a: S.la || null, ok: S.myOk.length, bad: S.mis, cb: [myCombo(), S.cb.best, S.cb.bonus, S.kt.bonus, S.kt.best], L: [S.lv.n, S.lv.v, S.lv.t], D: [S.dv.n, S.dv.v, S.dv.t], m: chat.length ? chat.slice() : null };
   // the Claude room caps each person's state at 4 KiB: drop deleted notes first, then the oldest chat lines, then
   // the oldest notes (mates who already have those keep them)
   const big = () => new TextEncoder().encode(JSON.stringify(p)).length > 3800;
   while (p.x && !p.x[0][2] && big()) p.x = p.x.length > 1 ? p.x.slice(1) : null;
-  while (p.y && !p.y[0][2] && big()) p.y = p.y.length > 1 ? p.y.slice(1) : null;
+  while (p.z && !p.z[0][3] && big()) p.z = p.z.length > 1 ? p.z.slice(1) : null;
   while (p.m && big()) p.m = p.m.length > 1 ? p.m.slice(1) : null;
   while (p.x && big()) p.x = p.x.length > 1 ? p.x.slice(1) : null;
-  while (p.y && big()) p.y = p.y.length > 1 ? p.y.slice(1) : null;
+  while (p.z && big()) p.z = p.z.length > 1 ? p.z.slice(1) : null;
   return p;
 }
 function publish(force) {
@@ -2674,7 +2791,7 @@ const needFrom = (p, X) => { const nd = p.nd, v = Array.isArray(nd) ? nd[X === '
 function drawPresence() {
   const X = DR.seat, ms = mates();
   // sudoku keys are sent empty: a Claude room keeps keys that are left out
-  const p = { bv: BUILD, n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, x: null, y: null, nb: null, pk: null, L: null, D: null,
+  const p = { bv: BUILD, n: me.n, c: me.c, u: uid, code: DR.code, m: chat.length ? chat.slice() : null, s: null, v: null, k: null, f: null, d: null, a: null, ok: null, bad: null, cb: null, x: null, y: null, z: null, nb: null, pk: null, L: null, D: null,
     r: X, rd: DR.rd, jt: X ? DR.jt : 0, pt: X && DR.pt && DR.l !== 'vm' ? DR.pt : null, nd: [needOf('a'), needOf('b')], g: null, ck: null, cur: null, vs: DR.l === 'vm' ? [DR.sub.a, DR.sub.b] : null, vr: DR.l === 'vm' ? DR.vr : null };
   if (!X) return p;
   const Ly = DR.L[X];
@@ -3591,14 +3708,14 @@ function commands(q) {
   LIVES_OPTS.forEach(n => list.push({ t: `Số mạng mỗi người: ${n || 'không giới hạn'}${S && S.lv.n === n ? ' (đang dùng)' : ''}`, run: () => setLives(n) }));
   DEVIL_OPTS.forEach(n => list.push({ t: `Chế độ ác quỷ: ${n ? 'quay bàn mỗi ' + durText(n) : 'tắt'}${S && S.dv.n === n ? ' (đang dùng)' : ''}`, run: () => setDevil(n) }));
   list.push({ t: 'Sao chép liên kết mời', run: copyLink }, { t: 'Sao chép mã đề', run: copyCode }, { t: 'Mở bảng giải chung', run: openLive },
-    { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Chú thích bằng chữ cho ô đang chọn', k: 'T', run: () => startTx(S.sel, 'cell') }, { t: 'Chú thích cho cả lồng đang chọn', run: () => startTx(S.sel, 'cage') },
+    { t: 'Ghi chú: bật/tắt', k: 'N', run: toggleNote }, { t: 'Chú thích bằng chữ cho ô đang chọn', k: 'T', run: () => startTx(S.sel, 'cell') }, { t: 'Vẽ lồng và chú thích cho cả lồng (bắt đầu từ ô đang chọn)', run: () => startDraw(S.sel, null, '') },
     { t: shareNotes ? 'Thôi chia sẻ ghi chú của bạn' : 'Chia sẻ ghi chú của bạn với cả nhóm', run: toggleShare }, { t: 'Tính tổ hợp: n số khác nhau có tổng x', run: openCalc }, { t: 'Hoàn tác', k: 'Ctrl+Z', run: undo }, { t: 'Gợi ý một ô', run: hint },
     { t: S && S.paused ? 'Tiếp tục' : 'Tạm dừng', run: togglePause }, { t: 'Làm lại đề này', run: restart });
   if (S && !DR) {
     for (const x of sharers()) if (!peek || peek.u !== x.u) list.push({ t: `Xem ghi chú của ${x.n}`, run: () => startPeek(x.u) });
     if (peek) list.push({ t: `Thôi xem ghi chú của ${peek.n}`, run: () => stopPeek() }, { t: `Chép ghi chú của ${peek.n} về ghi chú của bạn`, run: copyPeek });
   }
-  if (DR) for (let k = list.length - 1; k >= 0; k--) if (/^(Số mạng|Chế độ ác quỷ|Ghi chú|Chú thích|Hoàn tác$|Gợi ý|Tạm dừng|Tiếp tục|Làm lại|Chia sẻ ghi chú|Thôi chia sẻ|Tính tổ hợp)/.test(list[k].t)) list.splice(k, 1);
+  if (DR) for (let k = list.length - 1; k >= 0; k--) if (/^(Số mạng|Chế độ ác quỷ|Ghi chú|Chú thích|Vẽ lồng|Hoàn tác$|Gợi ý|Tạm dừng|Tiếp tục|Làm lại|Chia sẻ ghi chú|Thôi chia sẻ|Tính tổ hợp)/.test(list[k].t)) list.splice(k, 1);
   if (code) return list.slice(0, 1);
   const w = norm(q).trim();
   return w ? list.filter(x => norm(x.t).includes(w)) : list;
@@ -3614,7 +3731,24 @@ function closePal() { $('#pal').hidden = true; boardEl.focus({ preventScroll: tr
 function runPal(k) { const x = palItems[k]; closePal(); if (x) x.run(); }
 
 /* ---------- events ---------- */
-boardEl.addEventListener('pointerdown', e => { const c = e.target.closest('.cell'); if (c) { select(+c.dataset.i); boardEl.focus({ preventScroll: true }); } });
+boardEl.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.cell'); if (!c) return;
+  if (gDraw) {
+    // drawing a cage: a press adds the cell (or takes it away if it was in), and a drag does the same on the way
+    e.preventDefault();
+    const i = +c.dataset.i, add = !gDraw.cells.has(i);
+    gDrag = { add, pid: e.pointerId, last: i };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (x) {}
+    return drawCell(i, add);
+  }
+  select(+c.dataset.i); boardEl.focus({ preventScroll: true });
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!gDraw || !gDrag || e.pointerId !== gDrag.pid) return;
+  const t = document.elementFromPoint(e.clientX, e.clientY), c = t && t.closest('#cells .cell');
+  if (c && +c.dataset.i !== gDrag.last) { gDrag.last = +c.dataset.i; drawCell(gDrag.last, gDrag.add); }
+});
+['pointerup', 'pointercancel'].forEach(t => boardEl.addEventListener(t, e => { if (gDrag && e.pointerId === gDrag.pid) gDrag = null; }));
 $('#pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b) enter(+b.dataset.d, noteMode); });
 $('#undoBtn').onclick = undo; $('#eraseBtn').onclick = erase; $('#hintBtn').onclick = hint; $('#noteBtn').onclick = toggleNote;
 $('#txBtn').onclick = () => startTx();
@@ -3624,7 +3758,7 @@ $('#txX').onclick = () => { txShut = txKey(S.sel); renderTx(); boardEl.focus({ p
 $('#txList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || !S) return;
   if (b.dataset.ed) return startTx(S.sel, b.dataset.ed);
-  if (b.dataset.del) { setTx(S.sel, '', b.dataset.del); boardEl.focus({ preventScroll: true }); }
+  if (b.dataset.del) { delNote(S.sel, b.dataset.del); boardEl.focus({ preventScroll: true }); }
 });
 $('#txSc').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (b) scopeTx(b.dataset.sc); });
 $('#txOk').onclick = () => { commitTx(true); boardEl.focus({ preventScroll: true }); };
@@ -3724,7 +3858,9 @@ $('#chatForm').addEventListener('submit', e => {
   publish(true);
 });
 $('#bar').addEventListener('click', e => {
-  if (e.target.closest('[data-x]')) { if ($('#bar').dataset.key === 'peek') return stopPeek(); barOff.add($('#bar').dataset.key); return renderBar(); }
+  if (e.target.closest('[data-x]')) { const k = $('#bar').dataset.key; if (k === 'peek') return stopPeek(); if (k === 'gdraw') return endDraw(false); barOff.add(k); return renderBar(); }
+  if (e.target.closest('[data-gok]')) return endDraw(true);
+  if (e.target.closest('[data-gno]')) return endDraw(false);
   if (e.target.closest('[data-reload]')) return location.reload();
   const pb = e.target.closest('[data-peek]');
   if (pb) return startPeek(pb.dataset.peek);
@@ -3785,6 +3921,13 @@ document.addEventListener('keydown', e => {
     return renderTools();
   }
   if (!S) return;
+  // drawing a cage: Enter is done, Esc gives up, Space takes or leaves the chosen cell; arrows still move
+  if (gDraw && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === 'Enter') { e.preventDefault(); return endDraw(true); }
+    if (e.key === 'Escape') { e.preventDefault(); return endDraw(false); }
+    if (e.key === ' ') { e.preventDefault(); return S.sel >= 0 && drawCell(S.sel, !gDraw.cells.has(S.sel)); }
+    if (!/^Arrow/.test(e.key)) return;
+  }
   if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); return undo(); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '');
